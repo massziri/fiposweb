@@ -9,7 +9,7 @@ const day=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Casablanca',year
 export async function GET(req){
  const a=await access(req.cookies).catch(()=>null);const owner=a?.owner; if(!owner)return error('Connexion requise.',401);
  if(a?.role==="kitchen")return error("Accès réservé au gérant.",403);
- try{const {result}=await query(`{"tickets":*[_type=="fiposTicket" && owner=="${owner}" && status in ["ouvert","cuisine","pret"]]${projection},"sales":*[_type=="fiposSale" && owner=="${owner}"]|order(createdAt desc)[0...200]${projection}}`);return out({...result,catalogue,day:day()});}catch{return error('Impossible de charger la caisse.',503);}
+ try{const {result}=await query(`{"tickets":*[_type=="fiposTicket" && owner=="${owner}" && status in ["ouvert","cuisine","pret"]]${projection},"sales":*[_type=="fiposSale" && owner=="${owner}"]|order(createdAt desc)[0...200]${projection},"customs":*[_type=="fiposProduct" && owner=="${owner}" && active==true]{_id,name,cents,category}}`);return out({...result,catalogue:[...catalogue.map(c=>({...c})),...result.customs.map(c=>({id:c._id.replace("fipos-product-",""),name:c.name,cents:c.cents,category:c.category,custom:true,_rev:c._rev}))],day:day()});}catch{return error('Impossible de charger la caisse.',503);}
 }
 export async function POST(req){
  const a=await access(req.cookies).catch(()=>null);const owner=a?.owner;if(!owner)return error('Connexion requise.',401);
@@ -26,7 +26,9 @@ export async function POST(req){
  if(data.action==='save'){
   if(active&&t.status!=='ouvert')return error('Ce ticket a déjà été transmis en cuisine.',409);
   if(!data.items||typeof data.items!=='object'||Array.isArray(data.items))return error('Articles invalides.',400);
-  const lines=[];for(const [id,quantity] of Object.entries(data.items)){const p=catalogue.find(x=>x.id===id);if(!p||!Number.isInteger(quantity)||quantity<1||quantity>99)return error('Quantité ou article invalide.',400);lines.push({_key:id,name:p.name,quantity,unitCents:p.cents});}
+  const {result:customs}=await query(`*[_type=="fiposProduct" && owner=="${owner}" && active==true]{_id,name,cents}`);
+  const all=[...catalogue,...customs.map(c=>({id:c._id.replace("fipos-product-",""),name:c.name,cents:c.cents}))];
+  const lines=[];for(const [id,quantity] of Object.entries(data.items)){const p=all.find(x=>x.id===id);if(!p||!Number.isInteger(quantity)||quantity<1||quantity>99)return error('Quantité ou article invalide.',400);lines.push({_key:id,name:p.name,quantity,unitCents:p.cents});}
   if(!lines.length)return error('Le ticket est vide.',400);
   const set={status:'ouvert',lines,cents:lines.reduce((s,l)=>s+l.quantity*l.unitCents,0),createdAt:active?t.createdAt:now};
   await mutate([t?{patch:{id:ticketId,ifRevisionID:t.rev,set}}:{create:{_id:ticketId,_type:'fiposTicket',owner,table:data.table,...set}}]);
