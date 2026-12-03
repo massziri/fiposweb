@@ -18,7 +18,12 @@ export default function Contact() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
       });
-      if (!res.ok) throw new Error('send failed');
+      const result = await res.json().catch(() => null);
+      if (!res.ok || result?.ok !== true) {
+        setStatus('error');
+        setError(result?.message || 'Impossible de confirmer l’envoi. Réessayez plus tard.');
+        return;
+      }
       setStatus('sent');
       form.reset();
     } catch {
@@ -58,7 +63,7 @@ export default function Contact() {
           </button>
           {status === 'sent' && (
             <p className="form-status ok" role="status">
-              Merci ! Votre demande a bien été envoyée, nous revenons vers vous rapidement.
+              Merci ! Votre demande a été transmise au service de messagerie.
             </p>
           )}
           {status === 'error' && (

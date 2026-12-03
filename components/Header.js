@@ -3,12 +3,12 @@
 import { useEffect, useState } from 'react';
 
 const links = [
-  ['Accueil', '#accueil'],
-  ['Solutions', '#solutions'],
-  ['Services', '#services'],
-  ['Exemples', '#exemples'],
-  ['À propos', '#a-propos'],
-  ['Contact', '#contact'],
+  ['Accueil', '/#accueil'],
+  ['Solutions', '/#solutions'],
+  ['Services', '/#services'],
+  ['Exemples', '/#exemples'],
+  ['À propos', '/#a-propos'],
+  ['Contact', '/#contact'],
 ];
 
 export default function Header() {
@@ -25,7 +25,7 @@ export default function Header() {
   return (
     <header className="header">
       <div className="wrap bar">
-        <a className="brand" href="#accueil" aria-label="FIPOSWEB — Accueil">
+        <a className="brand" href="/#accueil" aria-label="FIPOSWEB — Accueil">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/images/logo.svg" alt="" />
           <span>
@@ -51,7 +51,7 @@ export default function Header() {
             </a>
           ))}
         </nav>
-        <a className="btn" href="#contact">
+        <a className="btn" href="/#contact">
           Demander un devis <span aria-hidden="true">↗</span>
         </a>
       </div>

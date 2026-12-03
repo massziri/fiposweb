@@ -1,31 +1,34 @@
-const CONTACT_EMAIL = process.env.CONTACT_EMAIL || 'mohamed-bakori@outlook.com';
+export const runtime = 'nodejs';
+
+const fail = (message, status) => Response.json({ ok: false, message }, { status });
 
 export async function POST(req) {
+  if (!req.headers.get('content-type')?.startsWith('application/json')) return fail('Format de demande invalide.', 415);
+  if (Number(req.headers.get('content-length')) > 16384) return fail('Message trop long.', 413);
+  const origin = req.headers.get('origin');
+  if (origin && origin !== new URL(req.url).origin) return fail('Origine non autorisée.', 403);
   let data;
   try {
-    data = await req.json();
-  } catch {
-    return Response.json({ message: 'Requête invalide.' }, { status: 400 });
-  }
-  if (data._honey) return Response.json({ message: 'OK' });
-
-  const payload = {
-    name: String(data.name || '').slice(0, 200),
-    email: String(data.email || '').slice(0, 200),
-    message: String(data.message || '').slice(0, 3000),
-    _subject: `Demande de devis FIPOSWEB — ${String(data.name || 'Visiteur').slice(0, 80)}`,
-    _template: 'table',
-  };
-
+    const raw = await req.text();
+    if (raw.length > 16384) return fail('Message trop long.', 413);
+    data = JSON.parse(raw);
+  } catch { return fail('Demande invalide.', 400); }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return fail('Demande invalide.', 400);
+  if (data._honey) return fail('Demande invalide.', 400);
+  const trim = (key) => typeof data[key] === 'string' ? data[key].trim() : '';
+  const name = trim('name'), email = trim('email'), message = trim('message');
+  if (!name || name.length > 120 || email.length > 200 || !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email) || !message || message.length > 3000) return fail('Vérifiez le nom, l’adresse e-mail et le message.', 400);
+  const { RESEND_API_KEY, CONTACT_FROM, CONTACT_EMAIL } = process.env;
+  if (!RESEND_API_KEY || !CONTACT_FROM || !CONTACT_EMAIL) return fail('L’envoi par e-mail n’est pas encore activé. Votre demande n’a pas été envoyée.', 503);
   try {
-    const res = await fetch(`https://formsubmit.co/ajax/${CONTACT_EMAIL}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify(payload),
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST', signal: AbortSignal.timeout(10000),
+      headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: CONTACT_FROM, to: [CONTACT_EMAIL], reply_to: email, subject: 'Demande de devis FIPOSWEB', text: `Nom : ${name}\nE-mail : ${email}\n\n${message}` }),
     });
-    const json = await res.json().catch(() => ({}));
-    return Response.json(json, { status: res.status });
-  } catch {
-    return Response.json({ message: 'Service indisponible.' }, { status: 502 });
-  }
+    const result = await res.json().catch(() => null);
+    if (res.ok && typeof result?.id === 'string' && result.id.length) return Response.json({ ok: true });
+    console.error('Contact: envoi refusé', res.status);
+  } catch { console.error('Contact: prestataire indisponible'); }
+  return fail('Le service d’envoi est indisponible. Votre demande n’a pas été confirmée. Réessayez plus tard.', 502);
 }
