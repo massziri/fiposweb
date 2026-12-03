@@ -1,0 +1,40 @@
+import { NextResponse } from 'next/server';
+import { catalogue, mutate, query, readSession, sessionCookie, userId } from '../../../lib/operations';
+export const dynamic = 'force-dynamic';
+const out=(body,status=200)=>NextResponse.json(body,{status,headers:{'Cache-Control':'no-store'}});
+const error=(message,status)=>out({error:message},status);
+const projection='{_id,_rev,table,lines,cents,status,payment,createdAt}';
+const day=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Casablanca',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+const ownerOf=req=>{const u=readSession(req.cookies.get(sessionCookie)?.value);return u?userId(u.email):null;};
+export async function GET(req){
+ const owner=ownerOf(req); if(!owner)return error('Connexion requise.',401);
+ try{const {result}=await query(`{"tickets":*[_type=="fiposTicket" && owner=="${owner}" && status in ["ouvert","cuisine","pret"]]${projection},"sales":*[_type=="fiposSale" && owner=="${owner}"]|order(createdAt desc)[0...200]${projection}}`);return out({...result,catalogue,day:day()});}catch{return error('Impossible de charger la caisse.',503);}
+}
+export async function POST(req){
+ const owner=ownerOf(req);if(!owner)return error('Connexion requise.',401);
+ if(req.headers.get('origin')!==req.nextUrl.origin || !req.headers.get('content-type')?.startsWith('application/json'))return error('Requête non autorisée.',403);
+ let data;try{const raw=await req.text();if(raw.length>8192)return error('Requête trop grande.',413);data=JSON.parse(raw);}catch{return error('Requête invalide.',400);}
+ if(!data || !Number.isInteger(data.table)||data.table<1||data.table>6)return error('Table invalide.',400);
+ const ticketId=`fipos-ticket-${owner}-${data.table}`;
+ try{
+ const {result:t}=await query(`*[_id=="${ticketId}" && owner=="${owner}"][0]{...,"rev":_rev}`);
+ const active=t&&['ouvert','cuisine','pret'].includes(t.status);
+ if((active?t.rev:null)!==(data.rev||null))return error("Le ticket a changé. Actualisez la caisse.",409);
+ const now=new Date().toISOString();
+ if(data.action==='save'){
+  if(active&&t.status!=='ouvert')return error('Ce ticket a déjà été transmis en cuisine.',409);
+  if(!data.items||typeof data.items!=='object'||Array.isArray(data.items))return error('Articles invalides.',400);
+  const lines=[];for(const [id,quantity] of Object.entries(data.items)){const p=catalogue.find(x=>x.id===id);if(!p||!Number.isInteger(quantity)||quantity<1||quantity>99)return error('Quantité ou article invalide.',400);lines.push({_key:id,name:p.name,quantity,unitCents:p.cents});}
+  if(!lines.length)return error('Le ticket est vide.',400);
+  const set={status:'ouvert',lines,cents:lines.reduce((s,l)=>s+l.quantity*l.unitCents,0),createdAt:active?t.createdAt:now};
+  await mutate([t?{patch:{id:ticketId,ifRevisionID:t.rev,set}}:{create:{_id:ticketId,_type:'fiposTicket',owner,table:data.table,...set}}]);
+ }else if(!active){return error('Aucun ticket ouvert sur cette table.',409);
+ }else if(data.action==='send'&&t.status==='ouvert'||data.action==='ready'&&t.status==='cuisine'||data.action==='cancel'&&t.status==='ouvert'){
+  await mutate([{patch:{id:ticketId,ifRevisionID:t.rev,set:{status:{send:'cuisine',ready:'pret',cancel:'annule'}[data.action]}}}]);
+ }else if(data.action==='pay'&&['especes','carte','autre'].includes(data.payment)){
+  const sale={_id:`fipos-sale-${owner}-${t.rev}`, _type:'fiposSale',owner,table:t.table,createdAt:now,lines:t.lines,cents:t.cents,payment:data.payment};
+  await mutate([{patch:{id:ticketId,ifRevisionID:t.rev,set:{status:'paye'}}},{create:sale}]);
+ }else return error('Action non disponible pour ce ticket.',409);
+ return out({ok:true});
+ }catch(e){return e.status===409?error('Le ticket a changé. Actualisez la caisse.',409):error('Enregistrement non confirmé. Actualisez avant de réessayer.',503);}
+}

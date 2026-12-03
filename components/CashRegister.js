@@ -1,0 +1,43 @@
+'use client';
+import {useEffect,useState} from 'react';
+const money=n=>new Intl.NumberFormat('fr-MA',{style:'currency',currency:'MAD'}).format(n/100);
+const date=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Casablanca',year:'numeric',month:'2-digit',day:'2-digit'});
+const names={ouvert:'Ouvert',cuisine:'En cuisine',pret:'Prêt',especes:'Espèces',carte:'Carte',autre:'Autre'};
+const category=p=>['cafe','the','jus'].includes(p.id)?'Boissons':p.id==='dessert'?'Desserts':'Plats';
+export default function CashRegister(){
+ const [d,D]=useState(null),[tab,T]=useState('Salle'),[table,A]=useState(1),[items,I]=useState({}),[cat,C]=useState('Tous'),[search,S]=useState(''),[payment,P]=useState('especes'),[busy,B]=useState(false),[msg,M]=useState('');
+ async function load(){const r=await fetch('/api/pos',{cache:'no-store'});if(r.status===401){window.location.replace('/login?next=%2Fcaisse');throw Error('Connexion requise.');}const j=await r.json();if(!r.ok)throw Error(j.error);D(j);return j;}
+ useEffect(()=>{load().catch(e=>M(e.message));},[]);
+ const current=d?.tickets.find(t=>t.table===table);
+ const today=d?.sales.filter(s=>date.format(new Date(s.createdAt))===d.day)||[];
+ const sum=today.reduce((s,t)=>s+t.cents,0);
+ const locked=current&&current.status!=='ouvert';
+ const currentLines=locked?current.lines:(d?.catalogue||[]).filter(p=>items[p.id]>0).map(p=>({_key:p.id,name:p.name,unitCents:p.cents,quantity:items[p.id]}));
+ const total=currentLines.reduce((s,p)=>s+p.unitCents*p.quantity,0);
+ function choose(n,data=d){A(n);I(Object.fromEntries((data?.tickets.find(t=>t.table===n)?.lines||[]).map(l=>[l._key,l.quantity])));T('Caisse');M('');}
+ async function request(action,n,rev,extra){const r=await fetch('/api/pos',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,table:n,rev,...extra})});const j=await r.json();if(!r.ok)throw Error(j.error);}
+ async function perform(action,n=table){B(true);M('');try{
+ let t=d.tickets.find(x=>x.table===n);
+ if(action==='save'||(tab==='Caisse'&&['pay','send'].includes(action)&&!locked)){
+  await request('save',n,t?._rev||null,{items:Object.fromEntries(Object.entries(items).filter(([,q])=>q>0))});
+  const fresh=await load();t=fresh.tickets.find(x=>x.table===n);
+ }
+ if(action!=='save')await request(action,n,t?._rev||null,action==='pay'?{payment}:{});
+ const fresh=await load();if(tab==='Caisse'){choose(n,fresh);}M({save:'Ticket enregistré.',send:'Ticket transmis à la cuisine.',ready:'Ticket marqué prêt.',pay:'Encaissement enregistré.',cancel:'Ticket annulé.'}[action]);
+ }catch(e){M(e.message);}finally{B(false);}}
+ const setQty=(id,delta)=>I(prev=>({...prev,[id]:Math.max(0,Math.min(99,(prev[id]||0)+delta))}));
+ const journal=(rows)=>rows.length?<div className="demo-scroll"><table><thead><tr><th>Date</th><th>Table</th><th>Paiement</th><th>Total</th></tr></thead><tbody>{rows.map(x=><tr key={x._id}><td>{new Date(x.createdAt).toLocaleString('fr-MA',{timeZone:'Africa/Casablanca'})}</td><td>{x.table}</td><td>{names[x.payment]||'Non renseigné'}</td><td>{money(x.cents)}</td></tr>)}</tbody></table></div>:<p className="muted">Aucun encaissement enregistré.</p>;
+ return <div className="pos"><nav className="pos-nav" aria-label="Navigation caisse">{['Salle','Caisse','Produits','Tickets','Cuisine','Rapports'].map(x=><button type="button" key={x} disabled={busy||!d} aria-pressed={tab===x} onClick={()=>{T(x);M('');}}>{x}</button>)}<button type="button" disabled={busy} onClick={async()=>{try{const fresh=await load();if(tab==='Caisse')choose(table,fresh);M('Caisse actualisée.');}catch(e){M(e.message);}}}>Actualiser</button><button type="button" disabled={busy} onClick={async()=>{await fetch('/api/auth/logout',{method:'POST'});location.href='/login';}}>Se déconnecter</button></nav>
+ {msg&&<p role="status" className="pos-message">{msg}</p>}
+ {!d&&!msg&&<p>Chargement de la caisse…</p>}
+ {d&&<>
+ {(tab==='Salle'||tab==='Rapports')&&<div className="demo-kpis">{[['Recette du jour',money(sum)],['Encaissements',today.length],['Panier moyen',money(today.length?Math.round(sum/today.length):0)],['Tickets ouverts',d.tickets.length]].map(([k,v])=><div key={k}><span>{k}</span><strong>{v}</strong></div>)}</div>}
+ {tab==='Salle'&&<section className="demo-panel"><h2>Plan de salle</h2><div className="pos-tables">{[1,2,3,4,5,6].map(n=>{const t=d.tickets.find(x=>x.table===n);return <button key={n} type="button" className="pos-table" data-busy={!!t} onClick={()=>choose(n)}><strong>Table {n}</strong><span>{n>4?2:4} places · {t?names[t.status]:'Libre'}</span></button>;})}</div></section>}
+ {(tab==='Caisse'||tab==='Produits')&&<div className={tab==='Caisse'?'demo-grid':'pos-catalogue'}><section className="demo-panel"><h2>{tab==='Caisse'?`Produits · Table ${table}`:'Catalogue des produits'}</h2><div className="pos-nav">{['Tous','Boissons','Plats','Desserts'].map(c=><button key={c} type="button" aria-pressed={cat===c} onClick={()=>C(c)}>{c}</button>)}</div><label className="form pos-search">Rechercher un produit<input value={search} onChange={e=>S(e.target.value)} /></label><div className="pos-products">{d.catalogue.filter(p=>(cat==='Tous'||category(p)===cat)&&p.name.toLowerCase().includes(search.trim().toLowerCase())).map(p=><button type="button" key={p.id} data-cat={category(p)} disabled={tab==='Caisse'&&(busy||locked)} onClick={()=>{if(tab==='Produits'){T('Caisse');if(locked)return;}setQty(p.id,1);}}><strong>{p.name}</strong><span>{money(p.cents)} <b aria-hidden="true">＋</b></span></button>)}</div></section>
+ {tab==='Caisse'&&<section className="demo-panel"><h2>Ticket · Table {table}</h2><p className="muted">{current?names[current.status]:'Non enregistré'}</p><ul className="ticket-lines">{currentLines.map(l=><li key={l._key}><span>{l.quantity} × {l.name}</span><span>{money(l.quantity*l.unitCents)}</span>{!locked&&<div className="pos-qty"><button type="button" aria-label={`Retirer ${l.name}`} disabled={busy} onClick={()=>setQty(l._key,-1)}>−</button><button type="button" aria-label={`Ajouter ${l.name}`} disabled={busy} onClick={()=>setQty(l._key,1)}>+</button></div>}</li>)}</ul><div className="ticket-total"><span>Total</span><strong>{money(total)}</strong></div><div className="pos-actions">{!locked&&<><button type="button" className="btn outline" disabled={!total||busy} onClick={()=>perform('save')}>Enregistrer</button><button type="button" className="btn outline" disabled={!total||busy} onClick={()=>perform('send')}>Envoyer en cuisine</button>{current&&<button type="button" className="btn outline" disabled={busy} onClick={()=>{if(confirm('Annuler ce ticket ouvert ?'))perform('cancel');}}>Annuler le ticket</button>}</>}</div><label className="form pos-search">Mode de paiement<select value={payment} onChange={e=>P(e.target.value)}>{['especes','carte','autre'].map(x=><option key={x} value={x}>{names[x]}</option>)}</select></label><button type="button" className="btn" disabled={!total||busy} onClick={()=>perform('pay')}>Enregistrer l’encaissement</button><p className="muted">Enregistre le règlement déjà reçu, sans débiter de carte.</p></section>}
+ </div>}
+ {tab==='Cuisine'&&<section className="demo-panel"><h2>Commandes cuisine</h2><div className="pos-tables">{d.tickets.filter(t=>t.status!=='ouvert').map(t=><article className="pos-table" key={t._id}><strong>Table {t.table} · {names[t.status]}</strong><ul>{t.lines.map(l=><li key={l._key}>{l.quantity} × {l.name}</li>)}</ul>{t.status==='cuisine'&&<button type="button" className="btn" disabled={busy} onClick={()=>perform('ready',t.table)}>Marquer prêt</button>}</article>)}</div>{!d.tickets.some(t=>t.status!=='ouvert')&&<p>Aucun ticket transmis.</p>}</section>}
+ {(tab==='Tickets'||tab==='Rapports')&&<section className="demo-panel"><h2>{tab==='Rapports'?'Encaissements du jour':'Historique des encaissements'}</h2>{journal(tab==='Rapports'?today:d.sales)}<p className="muted">Fuseau Maroc · historique limité aux 200 dernières ventes.</p></section>}
+ </>}
+ </div>;
+}
