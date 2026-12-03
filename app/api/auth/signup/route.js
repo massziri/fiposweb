@@ -17,7 +17,7 @@ export async function POST(req) {
   const email = typeof data?.email === 'string' ? data.email.trim().toLowerCase() : '';
   const password = typeof data?.password === 'string' ? data.password : '';
   if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/.test(email) || email.length > 200) return bad('Adresse e-mail invalide.', 400);
-  if (password.length < 8 || password.length > 128) return bad('Le mot de passe doit contenir entre 8 et 128 caractères.', 400);
+  if (password.length < 8 || Buffer.byteLength(password) > 72) return bad('Le mot de passe doit contenir au moins 8 caractères et au plus 72 octets.', 400);
   const uid = userId(email);
   try {
     const { result } = await query(`count(*[_type == "fiposUser" && _id == "${uid}"])`);
@@ -27,7 +27,7 @@ export async function POST(req) {
   }
   const bcrypt = (await import('bcryptjs')).default;
   try {
-    await mutate([{ createIfNotExists: { _id: uid, _type: 'fiposUser', email, passwordHash: await bcrypt.hash(password, 10), createdAt: new Date().toISOString() } }]);
+    await mutate([{ create: { _id: uid, _type: 'fiposUser', email, passwordHash: await bcrypt.hash(password, 10), createdAt: new Date().toISOString() } }]);
   } catch {
     return bad('Service indisponible, compte non créé.', 503);
   }

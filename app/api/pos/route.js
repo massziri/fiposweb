@@ -1,3 +1,4 @@
+import {access} from '../../../lib/access';
 import { NextResponse } from 'next/server';
 import { catalogue, mutate, query, readSession, sessionCookie, userId } from '../../../lib/operations';
 export const dynamic = 'force-dynamic';
@@ -5,13 +6,14 @@ const out=(body,status=200)=>NextResponse.json(body,{status,headers:{'Cache-Cont
 const error=(message,status)=>out({error:message},status);
 const projection='{_id,_rev,table,lines,cents,status,payment,createdAt}';
 const day=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Casablanca',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-const ownerOf=req=>{const u=readSession(req.cookies.get(sessionCookie)?.value);return u?userId(u.email):null;};
 export async function GET(req){
- const owner=ownerOf(req); if(!owner)return error('Connexion requise.',401);
+ const a=await access(req.cookies).catch(()=>null);const owner=a?.owner; if(!owner)return error('Connexion requise.',401);
+ if(a?.role==="kitchen")return error("Accès réservé au gérant.",403);
  try{const {result}=await query(`{"tickets":*[_type=="fiposTicket" && owner=="${owner}" && status in ["ouvert","cuisine","pret"]]${projection},"sales":*[_type=="fiposSale" && owner=="${owner}"]|order(createdAt desc)[0...200]${projection}}`);return out({...result,catalogue,day:day()});}catch{return error('Impossible de charger la caisse.',503);}
 }
 export async function POST(req){
- const owner=ownerOf(req);if(!owner)return error('Connexion requise.',401);
+ const a=await access(req.cookies).catch(()=>null);const owner=a?.owner;if(!owner)return error('Connexion requise.',401);
+ if(a?.role==="kitchen")return error("Accès réservé au gérant.",403);
  if(req.headers.get('origin')!==req.nextUrl.origin || !req.headers.get('content-type')?.startsWith('application/json'))return error('Requête non autorisée.',403);
  let data;try{const raw=await req.text();if(raw.length>8192)return error('Requête trop grande.',413);data=JSON.parse(raw);}catch{return error('Requête invalide.',400);}
  if(!data || !Number.isInteger(data.table)||data.table<1||data.table>6)return error('Table invalide.',400);

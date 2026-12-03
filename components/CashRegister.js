@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useState} from 'react';
 import SettingsPanel from './SettingsPanel';
+import Team from './Team';
 const money=n=>new Intl.NumberFormat('fr-MA',{style:'currency',currency:'MAD'}).format(n/100);
 const date=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Casablanca',year:'numeric',month:'2-digit',day:'2-digit'});
 const names={ouvert:'Ouvert',cuisine:'En cuisine',pret:'Prêt',especes:'Espèces',carte:'Carte',autre:'Autre'};
@@ -41,7 +42,7 @@ export default function CashRegister(){
  </div>}
  {tab==='Cuisine'&&<section className="demo-panel"><h2>Commandes cuisine</h2><div className="pos-tables">{d.tickets.filter(t=>t.status!=='ouvert').map(t=><article className="pos-table" key={t._id}><strong>Table {t.table} · {names[t.status]}</strong><ul>{t.lines.map(l=><li key={l._key}>{l.quantity} × {l.name}</li>)}</ul>{t.status==='cuisine'&&<button type="button" className="btn" disabled={busy} onClick={()=>perform('ready',t.table)}>Marquer prêt</button>}</article>)}</div>{!d.tickets.some(t=>t.status!=='ouvert')&&<p>Aucun ticket transmis.</p>}</section>}
  {(tab==='Tickets'||tab==='Rapports')&&<section className="demo-panel"><h2>{tab==='Rapports'?'Encaissements du jour':'Historique des encaissements'}</h2>{journal(tab==='Rapports'?today:d.sales)}<p className="muted">Fuseau Maroc · historique limité aux 200 dernières ventes.</p></section>}
-{tab==='Réglages'&&<SettingsPanel cfg={cfg} onSaved={CFG} />}
+{tab==='Réglages'&&<><SettingsPanel cfg={cfg} onSaved={CFG} /><Team /></>}
  </>}
  </div>;
 }

@@ -1,13 +1,14 @@
+import {access} from '../../../lib/access';
 import { NextResponse } from 'next/server';
 import { catalogue, mutate, query, readSession, ready, sessionCookie, userId } from '../../../lib/operations';
 export const dynamic = 'force-dynamic';
 const fail = (error, status) => NextResponse.json({ error }, { status, headers: { 'Cache-Control': 'no-store' } });
-const session = (req) => readSession(req.cookies.get(sessionCookie)?.value);
 
 export async function GET(req) {
-  const user = session(req);
+  const user = await access(req.cookies).catch(() => null);
+  if (user?.role === "kitchen") return fail("Accès réservé au gérant.", 403);
   if (!user) return fail('Connexion requise.', 401);
-  const owner = userId(user.email);
+  const owner = user.owner;
   try {
     const { result } = await query(`*[_type in ["fiposSale","fiposEntry"] && owner == "${owner}"] | order(createdAt desc)[0...200]{_id,_type,createdAt,label,kind,cents,table,lines}`);
     return NextResponse.json({ rows: result, catalogue }, { headers: { 'Cache-Control': 'no-store' } });
@@ -18,7 +19,8 @@ export async function GET(req) {
 
 export async function POST(req) {
   if (!ready()) return fail('Le service n’est pas encore activé.', 503);
-  const user = session(req);
+  const user = await access(req.cookies).catch(() => null);
+  if (user?.role === "kitchen") return fail("Accès réservé au gérant.", 403);
   if (!user) return fail('Connexion requise.', 401);
   if (req.headers.get('origin') !== req.nextUrl.origin || !req.headers.get('content-type')?.startsWith('application/json')) return fail('Origine ou format non autorisé.', 403);
   let data;
@@ -30,7 +32,7 @@ export async function POST(req) {
     return fail('Format invalide.', 400);
   }
   if (!/^[0-9a-f-]{36}$/.test(data.id || '')) return fail('Référence invalide.', 400);
-  const owner = userId(user.email);
+  const owner = user.owner;
   const createdAt = new Date().toISOString();
   let doc;
   if (data.action === 'sale') {

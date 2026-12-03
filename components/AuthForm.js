@@ -25,7 +25,7 @@ export default function AuthForm({ mode }) {
         setError(data?.error || 'Une erreur est survenue. Réessayez.');
         return;
       }
-      window.location.href = '/caisse';
+      window.location.href = data.next === '/cuisine' ? '/cuisine' : '/caisse';
     } catch {
       setError('Service indisponible. Réessayez dans un instant.');
     } finally {

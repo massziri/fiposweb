@@ -18,16 +18,16 @@ export async function POST(req) {
   const password = typeof data?.password === 'string' ? data.password : '';
   if (!email || !password) return bad('E-mail et mot de passe requis.', 400);
   const uid = userId(email);
-  let hash;
+  let hash, role;
   try {
-    const { result } = await query(`*[_type == "fiposUser" && _id == "${uid}"][0]{passwordHash}`);
-    hash = result?.passwordHash;
+    const { result } = await query(`*[_type == "fiposUser" && _id == "${uid}"][0]{passwordHash,role,disabled}`);
+    hash = result?.disabled ? null : result?.passwordHash; role = result?.role;
   } catch {
     return bad('Service indisponible.', 503);
   }
   const bcrypt = (await import('bcryptjs')).default;
   if (!hash || !(await bcrypt.compare(password, hash))) return bad('E-mail ou mot de passe incorrect.', 401);
-  const res = NextResponse.json({ ok: true });
+  const res = NextResponse.json({ ok: true, next: role === "kitchen" ? "/cuisine" : "/caisse" });
   res.cookies.set(sessionCookie, makeSession(email), { httpOnly: true, secure: true, sameSite: 'strict', path: '/', maxAge: 604800 });
   return res;
 }
