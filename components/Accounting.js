@@ -7,7 +7,7 @@ const currentYear=new Date().getFullYear();
 export default function Accounting(){
  const [tab,T]=useState('overview'),[year,Y]=useState(currentYear),[data,D]=useState(null),[msg,M]=useState(''),[busy,B]=useState(false);
  useEffect(()=>{let active=true;D(null);read(year).then(v=>{if(active)D(v);}).catch(e=>{if(active)M(e.message);});return()=>{active=false;};},[year]);
- async function read(y){const r=await fetch(`/api/accounting?year=${y}`,{cache:'no-store'});if(r.status===401){location.href='/caisse/login?next=%2Fcomptabilite';throw Error('Connexion requise.');}const j=await r.json();if(!r.ok)throw Error(j.error);return j;}
+ async function read(y){const r=await fetch(`/api/accounting?year=${y}`,{cache:'no-store'});if(r.status===401){location.href='/comptabilite/login';throw Error('Connexion requise.');}const j=await r.json();if(!r.ok)throw Error(j.error);return j;}
  async function send(body,form){B(true);M('');try{const r=await fetch('/api/accounting',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw Error(j.error);form?.reset();M('Enregistré.');try{D(await read(year));}catch{M('Enregistré. Actualisez pour relire les données.');}}catch(e){M(e.message);}finally{B(false);}}
  const records=data?.records||[], clients=records.filter(r=>r.kind==='client'), invoices=records.filter(r=>r.kind==='invoice'), purchases=records.filter(r=>r.kind==='purchase'), journal=records.filter(r=>r.kind==='journal');
  const balance={};for(const r of journal){for(const [key,col] of [[r.debit,'debit'],[r.credit,'credit']]){balance[key]??={debit:0,credit:0};balance[key][col]+=r.net;}}

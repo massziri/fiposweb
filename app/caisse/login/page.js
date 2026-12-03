@@ -10,7 +10,7 @@ export default function LoginPage() {
       <Header />
       <main className="software-shell">
         <div className="wrap section">
-          <AuthForm mode="login" />
+          <AuthForm mode="login" base="/caisse" product="Caisse" />
         </div>
       </main>
       <Footer />

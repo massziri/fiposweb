@@ -10,7 +10,7 @@ export default function SignupPage() {
       <Header />
       <main className="software-shell">
         <div className="wrap section">
-          <AuthForm mode="signup" />
+          <AuthForm mode="signup" base="/caisse" product="Caisse" />
         </div>
       </main>
       <Footer />

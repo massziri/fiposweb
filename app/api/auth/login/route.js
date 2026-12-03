@@ -27,7 +27,8 @@ export async function POST(req) {
   }
   const bcrypt = (await import('bcryptjs')).default;
   if (!hash || !(await bcrypt.compare(password, hash))) return bad('E-mail ou mot de passe incorrect.', 401);
-  const res = NextResponse.json({ ok: true, next: role === "kitchen" ? "/cuisine" : "/caisse" });
+  const target = data?.app === "comptabilite" ? "/comptabilite" : "/caisse";
+  const res = NextResponse.json({ ok: true, next: role === "kitchen" ? "/cuisine" : target });
   res.cookies.set(sessionCookie, makeSession(email), { httpOnly: true, secure: true, sameSite: 'strict', path: '/', maxAge: 604800 });
   return res;
 }
