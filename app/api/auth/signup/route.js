@@ -28,7 +28,7 @@ export async function POST(req) {
   }
   const bcrypt = (await import('bcryptjs')).default;
   try {
-    await mutate([{ create: { _id: uid, _type: 'fiposUser', email, passwordHash: await bcrypt.hash(password, 10), createdAt: new Date().toISOString() } }]);
+    await mutate([{ create: { _id: uid, _type: 'fiposUser', email, product: app, passwordHash: await bcrypt.hash(password, 10), createdAt: new Date().toISOString() } }]);
   } catch {
     return bad('Service indisponible, compte non créé.', 503);
   }
