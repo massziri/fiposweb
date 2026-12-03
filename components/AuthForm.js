@@ -4,6 +4,7 @@ import Link from 'next/link';
 
 export default function AuthForm({ mode }) {
   const signup = mode === 'signup';
+  const alternate = (page) => `/caisse/${page}${typeof window !== "undefined" && new URLSearchParams(window.location.search).get("next") === "/comptabilite" ? "?next=%2Fcomptabilite" : ""}`;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState('');
@@ -25,7 +26,8 @@ export default function AuthForm({ mode }) {
         setError(data?.error || 'Une erreur est survenue. Réessayez.');
         return;
       }
-      window.location.href = data.next === '/cuisine' ? '/cuisine' : '/caisse';
+      const next = new URLSearchParams(window.location.search).get('next');
+      window.location.href = data.next === '/cuisine' ? '/cuisine' : next === '/comptabilite' ? '/comptabilite' : '/caisse';
     } catch {
       setError('Service indisponible. Réessayez dans un instant.');
     } finally {
@@ -70,11 +72,11 @@ export default function AuthForm({ mode }) {
       <p className="muted" style={{ marginTop: '1rem' }}>
         {signup ? (
           <>
-            Vous avez déjà un compte ? <Link href="/login" style={{ color: 'var(--blue)' }}>Se connecter</Link>
+            Vous avez déjà un compte ? <Link href={alternate("login")} style={{ color: 'var(--blue)' }}>Se connecter</Link>
           </>
         ) : (
           <>
-            Pas encore de compte ? <Link href="/signup" style={{ color: 'var(--blue)' }}>Créer un compte</Link>
+            Pas encore de compte ? <Link href={alternate("signup")} style={{ color: 'var(--blue)' }}>Créer un compte</Link>
           </>
         )}
       </p>

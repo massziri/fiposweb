@@ -1,0 +1,48 @@
+import {NextResponse} from 'next/server';
+import {access,sameOrigin} from '../../../lib/access';
+import {query,mutate} from '../../../lib/operations';
+import {randomUUID} from 'node:crypto';
+const out=(b,s=200)=>NextResponse.json(b,{status:s,headers:{'Cache-Control':'no-store'}});
+const fields='{_id,kind,label,reference,date,net,tax,total,rate,debit,credit,status,clientId}';
+const text=(v,n)=>typeof v==='string'&&v.trim().length<=n?v.trim():'';
+const account=v=>/^\d{2,12}$/.test(v||'');
+const rates=[0,7,10,14,20];
+export async function GET(req){try{
+ const a=await access(req.cookies);if(!a||a.role!=='manager')return out({error:'Accès gérant requis.'},a?403:401);
+ const year=req.nextUrl.searchParams.get('year');if(!/^20\d{2}$/.test(year||''))return out({error:'Exercice invalide.'},400);
+ const {result}=await query(`{"records":*[_type=="fiposAccounting" && owner=="${a.owner}" && (kind=="client" || (date >= "${year}-01-01" && date <= "${year}-12-31"))]|order(date desc)[0...501]${fields},"sales":*[_type=="fiposSale" && owner=="${a.owner}" && createdAt >= "${year}-01-01" && createdAt < "${Number(year)+1}-01-01"]|order(createdAt desc)[0...501]{_id,createdAt,table,cents,currency},"legacy":*[_type=="fiposEntry" && owner=="${a.owner}" && createdAt >= "${year}-01-01" && createdAt < "${Number(year)+1}-01-01"]|order(createdAt desc)[0...501]{_id,createdAt,kind,label,cents}}`);
+ return out(result);
+}catch{return out({error:'Comptabilité indisponible.'},503);}}
+export async function POST(req){try{
+ const a=await access(req.cookies);if(!a||a.role!=='manager')return out({error:'Accès gérant requis.'},a?403:401);
+ if(!sameOrigin(req))return out({error:'Requête non autorisée.'},403);
+ const raw=await req.text();if(raw.length>4096)return out({error:'Requête trop grande.'},413);
+ let d;try{d=JSON.parse(raw);}catch{return out({error:'Format invalide.'},400);}
+ if(!d||typeof d!=='object')return out({error:'Format invalide.'},400);
+ if(d.action==='paid'){
+  if(!/^fipos-acc-[a-f0-9-]{36}$/.test(d.id||''))return out({error:'Référence invalide.'},400);
+  const {result}=await query(`*[_id=="${d.id}" && _type=="fiposAccounting" && owner=="${a.owner}" && kind in ["invoice","purchase"]][0]{_rev,status}`);
+  if(!result)return out({error:'Document introuvable.'},404);
+  if(result.status!=='paid')await mutate([{patch:{id:d.id,ifRevisionID:result._rev,set:{status:'paid'}}}]);return out({ok:true});
+ }
+ const label=text(d.label,120),reference=text(d.reference,60),date=d.date;
+ if(!label||!['client','invoice','purchase','journal'].includes(d.kind))return out({error:'Libellé ou type invalide.'},400);
+ const doc={_id:`fipos-acc-${randomUUID()}`,_type:'fiposAccounting',owner:a.owner,kind:d.kind,label};
+ if(d.kind!=='client'){
+  if(typeof date!=='string'||!/^20\d{2}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date||!Number.isSafeInteger(d.net)||d.net<1||d.net>1e10)return out({error:'Date ou montant invalide.'},400);
+  Object.assign(doc,{date,reference,net:d.net});
+  if(d.kind==='journal'){
+   if(!account(d.debit)||!account(d.credit)||d.debit===d.credit)return out({error:'Renseignez deux comptes différents (2 à 12 chiffres).'},400);
+   Object.assign(doc,{debit:d.debit,credit:d.credit});
+  }else{
+   if(!reference||!rates.includes(d.rate))return out({error:'Référence ou taux de TVA invalide.'},400);
+   const tax=Math.round(d.net*d.rate/100);Object.assign(doc,{rate:d.rate,tax,total:d.net+tax,status:'unpaid'});
+   if(d.kind==='invoice'){
+    if(!/^fipos-acc-[a-f0-9-]{36}$/.test(d.clientId||''))return out({error:'Sélectionnez un client.'},400);
+    const {result}=await query(`*[_id=="${d.clientId}" && _type=="fiposAccounting" && owner=="${a.owner}" && kind=="client"][0]{_id}`);
+    if(!result)return out({error:'Client introuvable.'},400);doc.clientId=result._id;
+   }
+  }
+ }
+ await mutate([{create:doc}]);return out({ok:true},201);
+}catch{return out({error:'Enregistrement non confirmé. Vérifiez la liste avant de réessayer.'},503);}}

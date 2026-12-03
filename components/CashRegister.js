@@ -9,7 +9,7 @@ const names={ouvert:'Ouvert',cuisine:'En cuisine',pret:'Prêt',especes:'Espèces
 const category=p=>['cafe','the','jus'].includes(p.id)?'Boissons':p.id==='dessert'?'Desserts':'Plats';
 export default function CashRegister(){
  const [d,D]=useState(null),[tab,T]=useState('Salle'),[table,A]=useState(1),[items,I]=useState({}),[cat,C]=useState('Tous'),[search,S]=useState(''),[payment,P]=useState('especes'),[busy,B]=useState(false),[msg,M]=useState(''),[cfg,CFG]=useState(null);
- async function load(){const r=await fetch('/api/pos',{cache:'no-store'});if(r.status===401){window.location.replace('/login?next=%2Fcaisse');throw Error('Connexion requise.');}const j=await r.json();if(!r.ok)throw Error(j.error);D(j);return j;}
+ async function load(){const r=await fetch('/api/pos',{cache:'no-store'});if(r.status===401){window.location.replace('/caisse/login?next=%2Fcaisse');throw Error('Connexion requise.');}const j=await r.json();if(!r.ok)throw Error(j.error);D(j);return j;}
  useEffect(()=>{load().catch(e=>M(e.message));},[]);
  useEffect(()=>{fetch('/api/settings',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j?.settings)CFG(j.settings);}).catch(()=>{});},[]);
  const money2=n=>new Intl.NumberFormat('fr-MA',{style:'currency',currency:cfg?.currency||'MAD'}).format(n/100);
@@ -32,7 +32,7 @@ export default function CashRegister(){
  }catch(e){M(e.message);}finally{B(false);}}
  const setQty=(id,delta)=>I(prev=>({...prev,[id]:Math.max(0,Math.min(99,(prev[id]||0)+delta))}));
  const journal=(rows)=>rows.length?<div className="demo-scroll"><table><thead><tr><th>Date</th><th>Table</th><th>Paiement</th><th>Total</th></tr></thead><tbody>{rows.map(x=><tr key={x._id}><td>{new Date(x.createdAt).toLocaleString('fr-MA',{timeZone:'Africa/Casablanca'})}</td><td>{x.table}</td><td>{names[x.payment]||'Non renseigné'}</td><td>{money(x.cents)}</td></tr>)}</tbody></table></div>:<p className="muted">Aucun encaissement enregistré.</p>;
- return <div className="pos"><nav className="pos-nav" aria-label="Navigation caisse">{['Salle','Caisse','Produits','Tickets','Cuisine','Rapports','Réglages'].map(x=><button type="button" key={x} disabled={busy||!d} aria-pressed={tab===x} onClick={()=>{T(x);M('');}}>{x}</button>)}<button type="button" disabled={busy} onClick={async()=>{try{const fresh=await load();if(tab==='Caisse')choose(table,fresh);M('Caisse actualisée.');}catch(e){M(e.message);}}}>Actualiser</button><button type="button" disabled={busy} onClick={async()=>{await fetch('/api/auth/logout',{method:'POST'});location.href='/login';}}>Se déconnecter</button></nav>
+ return <div className="pos"><nav className="pos-nav" aria-label="Navigation caisse">{['Salle','Caisse','Produits','Tickets','Cuisine','Rapports','Réglages'].map(x=><button type="button" key={x} disabled={busy||!d} aria-pressed={tab===x} onClick={()=>{T(x);M('');}}>{x}</button>)}<button type="button" disabled={busy} onClick={async()=>{try{const fresh=await load();if(tab==='Caisse')choose(table,fresh);M('Caisse actualisée.');}catch(e){M(e.message);}}}>Actualiser</button><button type="button" disabled={busy} onClick={async()=>{await fetch('/api/auth/logout',{method:'POST'});location.href='/caisse/login';}}>Se déconnecter</button></nav>
  {msg&&<p role="status" className="pos-message">{msg}</p>}
  {!d&&!msg&&<p>Chargement de la caisse…</p>}
  {d&&<>

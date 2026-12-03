@@ -1,7 +1,7 @@
 import Header from './Header';
 import Footer from './Footer';
-import Operations from './Operations';
 import CashRegister from "./CashRegister";
+import Accounting from "./Accounting";
 
 export default function SoftwarePage({ kind, title, intro }) {
   return (
@@ -14,7 +14,7 @@ export default function SoftwarePage({ kind, title, intro }) {
           <p className="eyebrow">FIPOSWEB · Logiciel de gestion</p>
           <h1>{title}</h1>
           <p className="lead">{intro}</p>
-          {kind === "caisse" ? <CashRegister /> : <Operations kind={kind} />}
+          {kind === "caisse" ? <CashRegister /> : <Accounting />}
         </div>
       </main>
       <Footer />
