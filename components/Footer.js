@@ -4,7 +4,7 @@ export default function Footer() {
       <div className="wrap footer-row">
         <a className="brand" href="#accueil" aria-label="FIPOSWEB — Retour à l’accueil">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/images/logo.webp" alt="" loading="lazy" />
+          <img src="/images/logo.svg" alt="" loading="lazy" />
           <span>
             <strong>
               FIPOS<span className="accent">WEB</span>

@@ -11,8 +11,8 @@ export default function Services() {
       <div className="wrap split">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/images/web.webp"
-          alt="Exemple d’un site affiché sur ordinateur, tablette et téléphone"
+          src="/images/web-hd.webp"
+          alt="Ordinateur portable affichant du code"
           loading="lazy"
         />
         <div>

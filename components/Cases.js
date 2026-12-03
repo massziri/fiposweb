@@ -1,8 +1,8 @@
 const cases = [
-  ['/images/c1.webp', 'Site de restaurant'],
-  ['/images/c2.webp', 'Site de logistique'],
-  ['/images/c3.webp', 'Site d’entreprise'],
-  ['/images/c4.webp', 'Logiciel de gestion'],
+  ['/images/c1-hd.webp', 'Site de restaurant'],
+  ['/images/c2-hd.webp', 'Site de logistique'],
+  ['/images/c3-hd.webp', 'Site d’entreprise'],
+  ['/images/c4-hd.webp', 'Logiciel de gestion'],
 ];
 
 export default function Cases() {
@@ -12,8 +12,7 @@ export default function Cases() {
         <p className="eyebrow">Galerie</p>
         <h2 id="exemples-titre">Exemples de projets</h2>
         <p className="lead">
-          Quatre maquettes pour illustrer les types de sites et de logiciels que nous pouvons
-          concevoir.
+          Quatre exemples de sites et de logiciels que nous pouvons concevoir. Les photos sont illustratives.
         </p>
       </div>
       <div className="cases">

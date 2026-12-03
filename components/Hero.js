@@ -2,7 +2,7 @@ export default function Hero() {
   return (
     <section className="hero" id="accueil" aria-labelledby="titre">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="hero-art" src="/images/hero.webp" alt="" fetchpriority="high" />
+      <img className="hero-art" src="/images/hero-hd.webp" alt="" fetchPriority="high" />
       <div className="wrap hero-content">
         <p className="eyebrow">Sites web et logiciels de gestion</p>
         <h1 id="titre">
