@@ -5,7 +5,7 @@ export const dynamic = 'force-dynamic';
 const fail = (error, status) => NextResponse.json({ error }, { status, headers: { 'Cache-Control': 'no-store' } });
 
 export async function GET(req) {
-  const user = await access(req.cookies).catch(() => null);
+  const user = await access(req.cookies, 'comptabilite').catch(() => null);if(user?.denied)return new Response(JSON.stringify({error:"Ce compte n’a pas accès à FIPOSWEB Comptabilité."}),{status:403,headers:{"content-type":"application/json"}});
   if (user?.role === "kitchen") return fail("Accès réservé au gérant.", 403);
   if (!user) return fail('Connexion requise.', 401);
   const owner = user.owner;
@@ -19,7 +19,7 @@ export async function GET(req) {
 
 export async function POST(req) {
   if (!ready()) return fail('Le service n’est pas encore activé.', 503);
-  const user = await access(req.cookies).catch(() => null);
+  const user = await access(req.cookies, 'comptabilite').catch(() => null);if(user?.denied)return new Response(JSON.stringify({error:"Ce compte n’a pas accès à FIPOSWEB Comptabilité."}),{status:403,headers:{"content-type":"application/json"}});
   if (user?.role === "kitchen") return fail("Accès réservé au gérant.", 403);
   if (!user) return fail('Connexion requise.', 401);
   if (req.headers.get('origin') !== req.nextUrl.origin || !req.headers.get('content-type')?.startsWith('application/json')) return fail('Origine ou format non autorisé.', 403);

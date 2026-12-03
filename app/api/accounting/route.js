@@ -8,13 +8,13 @@ const text=(v,n)=>typeof v==='string'&&v.trim().length<=n?v.trim():'';
 const account=v=>/^\d{2,12}$/.test(v||'');
 const rates=[0,7,10,14,20];
 export async function GET(req){try{
- const a=await access(req.cookies);if(!a||a.role!=='manager')return out({error:'Accès gérant requis.'},a?403:401);
+ const a=await access(req.cookies, 'comptabilite');if(a?.denied)return out({error:"Ce compte n’a pas accès à FIPOSWEB Comptabilité."},403);if(!a||a.role!=='manager')return out({error:'Accès gérant requis.'},a?403:401);
  const year=req.nextUrl.searchParams.get('year');if(!/^20\d{2}$/.test(year||''))return out({error:'Exercice invalide.'},400);
  const {result}=await query(`{"records":*[_type=="fiposAccounting" && owner=="${a.owner}" && (kind=="client" || (date >= "${year}-01-01" && date <= "${year}-12-31"))]|order(date desc)[0...501]${fields},"sales":*[_type=="fiposSale" && owner=="${a.owner}" && createdAt >= "${year}-01-01" && createdAt < "${Number(year)+1}-01-01"]|order(createdAt desc)[0...501]{_id,createdAt,table,cents,currency},"legacy":*[_type=="fiposEntry" && owner=="${a.owner}" && createdAt >= "${year}-01-01" && createdAt < "${Number(year)+1}-01-01"]|order(createdAt desc)[0...501]{_id,createdAt,kind,label,cents}}`);
  return out(result);
 }catch{return out({error:'Comptabilité indisponible.'},503);}}
 export async function POST(req){try{
- const a=await access(req.cookies);if(!a||a.role!=='manager')return out({error:'Accès gérant requis.'},a?403:401);
+ const a=await access(req.cookies, 'comptabilite');if(a?.denied)return out({error:"Ce compte n’a pas accès à FIPOSWEB Comptabilité."},403);if(!a||a.role!=='manager')return out({error:'Accès gérant requis.'},a?403:401);
  if(!sameOrigin(req))return out({error:'Requête non autorisée.'},403);
  const raw=await req.text();if(raw.length>4096)return out({error:'Requête trop grande.'},413);
  let d;try{d=JSON.parse(raw);}catch{return out({error:'Format invalide.'},400);}

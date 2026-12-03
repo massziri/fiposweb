@@ -9,7 +9,7 @@ const VAT_RATES = [0, 7, 10, 14, 20];
 const defaults = { businessName: 'Mon établissement', currency: 'MAD', vatRate: 20, receiptHeader: 'Merci de votre visite !', receiptFooter: 'TVA incluse dans les prix affichés.', payments: { especes: true, carte: true, autre: true } };
 
 export async function GET(req) {
-  const user = await access(req.cookies).catch(() => null);
+  const user = await access(req.cookies, 'caisse').catch(() => null);if(user?.denied)return out({error:"Ce compte n’a pas accès à FIPOSWEB Caisse."},403);
   if (user?.role === "kitchen") return fail("Accès réservé au gérant.", 403);
   if (!user) return fail('Connexion requise.', 401);
   const id = `fipos-settings-${user.owner}`;
@@ -22,7 +22,7 @@ export async function GET(req) {
 }
 
 export async function POST(req) {
-  const user = await access(req.cookies).catch(() => null);
+  const user = await access(req.cookies, 'caisse').catch(() => null);if(user?.denied)return out({error:"Ce compte n’a pas accès à FIPOSWEB Caisse."},403);
   if (user?.role === "kitchen") return fail("Accès réservé au gérant.", 403);
   if (!user) return fail('Connexion requise.', 401);
   if (req.headers.get('origin') !== req.nextUrl.origin || !req.headers.get('content-type')?.startsWith('application/json')) return fail('Requête non autorisée.', 403);

@@ -19,6 +19,7 @@ export async function POST(req) {
   if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/.test(email) || email.length > 200) return bad('Adresse e-mail invalide.', 400);
   if (password.length < 8 || Buffer.byteLength(password) > 72) return bad('Le mot de passe doit contenir au moins 8 caractères et au plus 72 octets.', 400);
   const uid = userId(email);
+  const app = data?.app === 'comptabilite' ? 'comptabilite' : 'caisse';
   try {
     const { result } = await query(`count(*[_type == "fiposUser" && _id == "${uid}"])`);
     if (result > 0) return bad('Un compte existe déjà avec cet e-mail. Connectez-vous.', 409);
@@ -31,7 +32,7 @@ export async function POST(req) {
   } catch {
     return bad('Service indisponible, compte non créé.', 503);
   }
-  const res = NextResponse.json({ ok: true });
+  const res = NextResponse.json({ ok: true, next: app === 'comptabilite' ? '/comptabilite' : '/caisse' });
   res.cookies.set(sessionCookie, (await import('../../../../lib/operations')).makeSession(email), { httpOnly: true, secure: true, sameSite: 'strict', path: '/', maxAge: 604800 });
   return res;
 }

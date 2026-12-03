@@ -4,7 +4,7 @@ import {mutate,query} from '../../../lib/operations';
 const out=(b,s=200)=>NextResponse.json(b,{status:s,headers:{'Cache-Control':'no-store'}});
 const CATS=['Boissons','Plats','Desserts'];
 export async function GET(req){try{
- const a=await access(req.cookies).catch(()=>null);
+ const a=await access(req.cookies, 'caisse').catch(()=>null);if(a?.denied)return out({error:"Ce compte n’a pas accès à FIPOSWEB Caisse."},403);
  if(!a)return out({error:'Connexion requise.'},401);
  if(a.role!=='manager')return out({error:'Accès gérant requis.'},403);
  const {result}=await query(`*[_type=="fiposProduct" && owner=="${a.owner}" && active==true]|order(name asc){_id,_rev,name,cents,category}`);
@@ -12,7 +12,7 @@ export async function GET(req){try{
 }catch{return out({error:'Catalogue indisponible.'},503);}}
 export async function POST(req){try{
  if(!sameOrigin(req))return out({error:'Requête non autorisée.'},403);
- const a=await access(req.cookies).catch(()=>null);
+ const a=await access(req.cookies, 'caisse').catch(()=>null);if(a?.denied)return out({error:"Ce compte n’a pas accès à FIPOSWEB Caisse."},403);
  if(!a)return out({error:'Connexion requise.'},401);
  if(a.role!=='manager')return out({error:'Accès gérant requis.'},403);
  let d;try{d=await req.json();}catch{return out({error:'Format invalide.'},400);}

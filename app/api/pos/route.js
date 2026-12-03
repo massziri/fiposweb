@@ -7,12 +7,12 @@ const error=(message,status)=>out({error:message},status);
 const projection='{_id,_rev,table,lines,cents,status,payment,createdAt}';
 const day=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Casablanca',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 export async function GET(req){
- const a=await access(req.cookies).catch(()=>null);const owner=a?.owner; if(!owner)return error('Connexion requise.',401);
+ const a=await access(req.cookies, 'caisse').catch(()=>null);if(a?.denied)return out({error:"Ce compte n’a pas accès à FIPOSWEB Caisse."},403);const owner=a?.owner; if(!owner)return error('Connexion requise.',401);
  if(a?.role==="kitchen")return error("Accès réservé au gérant.",403);
  try{const {result}=await query(`{"tickets":*[_type=="fiposTicket" && owner=="${owner}" && status in ["ouvert","cuisine","pret"]]${projection},"sales":*[_type=="fiposSale" && owner=="${owner}"]|order(createdAt desc)[0...200]${projection},"customs":*[_type=="fiposProduct" && owner=="${owner}" && active==true]{_id,name,cents,category}}`);return out({...result,catalogue:[...catalogue.map(c=>({...c})),...result.customs.map(c=>({id:c._id.replace("fipos-product-",""),name:c.name,cents:c.cents,category:c.category,custom:true,_rev:c._rev}))],day:day()});}catch{return error('Impossible de charger la caisse.',503);}
 }
 export async function POST(req){
- const a=await access(req.cookies).catch(()=>null);const owner=a?.owner;if(!owner)return error('Connexion requise.',401);
+ const a=await access(req.cookies, 'caisse').catch(()=>null);if(a?.denied)return out({error:"Ce compte n’a pas accès à FIPOSWEB Caisse."},403);const owner=a?.owner;if(!owner)return error('Connexion requise.',401);
  if(a?.role==="kitchen")return error("Accès réservé au gérant.",403);
  if(req.headers.get('origin')!==req.nextUrl.origin || !req.headers.get('content-type')?.startsWith('application/json'))return error('Requête non autorisée.',403);
  let data;try{const raw=await req.text();if(raw.length>8192)return error('Requête trop grande.',413);data=JSON.parse(raw);}catch{return error('Requête invalide.',400);}
