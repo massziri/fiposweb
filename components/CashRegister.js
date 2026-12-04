@@ -36,7 +36,7 @@ export default function CashRegister(){
  const setQty=(id,delta)=>I(prev=>({...prev,[id]:Math.max(0,Math.min(99,(prev[id]||0)+delta))}));
  const journal=(rows)=>rows.length?<div className="demo-scroll"><table><thead><tr><th>Date</th><th>Table</th><th>Paiement</th><th>Total</th></tr></thead><tbody>{rows.map(x=><tr key={x._id}><td>{new Date(x.createdAt).toLocaleString('fr-MA',{timeZone:'Africa/Casablanca'})}</td><td>{x.table}</td><td>{names[x.payment]||'Non renseigné'}</td><td>{money(x.cents)}</td></tr>)}</tbody></table></div>:<p className="muted">Aucun encaissement enregistré.</p>;
  const nav=['Salle','Caisse','Produits','Tickets','Cuisine','Rapports','Réglages'];
- const PAL=['linear-gradient(145deg,#18a0e4,#0f63ad)','linear-gradient(145deg,#1dbf84,#0b6b50)','linear-gradient(145deg,#e68a1b,#b85807)','linear-gradient(145deg,#8157e2,#482ba6)','linear-gradient(145deg,#cf3d60,#7d1a33)','linear-gradient(145deg,#2d8ee3,#1a4f94)'];
+ const PAL=['linear-gradient(145deg,#22b2ff,#0b62c4)','linear-gradient(145deg,#22d98a,#0a7a55)','linear-gradient(145deg,#ffa32b,#d06208)','linear-gradient(145deg,#9b6bff,#5a2bd9)','linear-gradient(145deg,#ff4d75,#a3123a)','linear-gradient(145deg,#3fa0ff,#1d5fd0)'];
  return <div className="posx">
   <div className="px-bar">
    <div className="px-brand"><span className="px-logo">€</span><div><strong>FIPOSWEB</strong><small>CAISSE</small></div></div>

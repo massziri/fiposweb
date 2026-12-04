@@ -63,7 +63,7 @@ export default function Contact() {
           </button>
           {status === 'sent' && (
             <p className="form-status ok" role="status">
-              Merci ! Votre demande a été transmise au service de messagerie.
+              Merci ! Votre demande a bien été transmise. Nous revenons vers vous rapidement.
             </p>
           )}
           {status === 'error' && (

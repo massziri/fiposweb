@@ -1,3 +1,5 @@
+import Showcase from './Showcase';
+
 const items = [
   ['/images/caisse-1.webp', 'Terminal de paiement FIPOSWEB Caisse sur un comptoir', 'FIPOSWEB Caisse', 'Créez vos tickets, encaissez vos ventes et suivez-les dans votre journal.', 'caisse', '/caisse', 'Ouvrir FIPOSWEB Caisse', true],
   ['/images/fin-hd.webp', 'Calculatrice et documents financiers', 'FIPOSWEB Comptabilité', 'Enregistrez vos écritures et suivez vos ventes, vos achats et votre solde dans le tableau de bord.', 'comptabilite', '/comptabilite', 'Ouvrir FIPOSWEB Comptabilité', true],
@@ -24,8 +26,10 @@ export default function Solutions() {
             key={title}
             style={id ? { scrollMarginTop: '92px' } : undefined}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={src} alt={alt} loading="lazy" />
+            {id === 'caisse' ? <Showcase /> : (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img src={src} alt={alt} loading="lazy" />
+            )}
             {online && <span className="badge">En ligne</span>}
             <div className="card-body">
               <h3>{title}</h3>
