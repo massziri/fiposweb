@@ -24,7 +24,7 @@ export default function Contact() {
         setError(result?.message || 'Impossible de confirmer l’envoi. Réessayez plus tard.');
         return;
       }
-      setStatus('sent');
+      setStatus(result.emailed ? 'sent' : 'stored');
       form.reset();
     } catch {
       setStatus('error');
@@ -61,6 +61,7 @@ export default function Contact() {
           <button className="btn" type="submit" disabled={status === 'sending'}>
             {status === 'sending' ? 'Envoi en cours…' : 'Envoyer ma demande'}
           </button>
+          {status === 'stored' && <p role="status">Votre demande a été enregistrée. La notification par e-mail n’a pas pu être envoyée.</p>}
           {status === 'sent' && (
             <p className="form-status ok" role="status">
               Merci ! Votre demande a bien été transmise. Nous revenons vers vous rapidement.

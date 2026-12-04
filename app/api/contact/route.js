@@ -16,16 +16,17 @@ export async function POST(req) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return fail('Demande invalide.', 400);
   if (data._honey) return fail('Demande invalide.', 400);
   const trim = (key) => typeof data[key] === 'string' ? data[key].trim() : '';
-  const name = trim('name'), email = trim('message') ? trim('email') : '', message = trim('message');
+  const name = trim('name'), email = trim('email'), message = trim('message');
   if (!name || name.length > 120 || email.length > 200 || !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email) || !message || message.length > 3000) return fail('Vérifiez le nom, l’adresse e-mail et le message.', 400);
 
   // 1) La demande est toujours enregistrée (aucune perte, consultation possible).
   const token = process.env.SANITY_FIPOSWEB_TOKEN;
   let stored = false;
+  const id = `fipos-contact-${crypto.randomUUID()}`;
   if (token) {
     const doc = {
       _type: 'fiposContact',
-      _id: `fipos-contact-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      _id: id,
       name, email, message,
       createdAt: new Date().toISOString(),
       emailed: false,
@@ -57,16 +58,16 @@ export async function POST(req) {
             await fetch('https://4u1x8e67.api.sanity.io/v2024-01-01/data/mutate/fiposweb-private', {
               method: 'POST', signal: AbortSignal.timeout(9000),
               headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-              body: JSON.stringify({ mutations: [{ patch: { id: doc._id, set: { emailed: true } } }] }),
+              body: JSON.stringify({ mutations: [{ patch: { id, set: { emailed: true, emailId: result.id } } }] }),
             });
           } catch {}
         }
-        return Response.json({ ok: true });
+        return Response.json({ ok: true, emailed: true });
       }
       console.error('Contact: envoi refusé', res.status);
     } catch { console.error('Contact: prestataire indisponible'); }
   }
 
-  if (stored) return Response.json({ ok: true });
+  if (stored) return Response.json({ ok: true, emailed: false }, { status: 202 });
   return fail('Le service d’envoi est indisponible. Votre demande n’a pas été confirmée. Réessayez plus tard.', 502);
 }

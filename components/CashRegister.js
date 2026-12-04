@@ -11,18 +11,19 @@ const sick={Boissons:0,Plats:1,Desserts:2};
 export default function CashRegister(){
  const [d,D]=useState(null),[tab,T]=useState('Salle'),[table,A]=useState(1),[items,I]=useState({}),[cat,C]=useState('Tous'),[search,S]=useState(''),[payment,P]=useState('especes'),[busy,B]=useState(false),[msg,M]=useState(''),[cfg,CFG]=useState(null);
  async function load(){const r=await fetch('/api/pos',{cache:'no-store'});if(r.status===401){window.location.replace('/caisse/login?next=%2Fcaisse');throw Error('Connexion requise.');}const j=await r.json();if(!r.ok)throw Error(j.error);D(j);return j;}
- useEffect(()=>{load().catch(e=>M(e.message));},[]);
+ useEffect(()=>{load().then(data=>{const t=data.tickets.find(t=>t.table===1 && t.status==='ouvert');if(t) I(Object.fromEntries(t.lines.map(l=>[l._key,l.quantity])));}).catch(e=>M(e.message));},[]);
  useEffect(()=>{fetch('/api/settings',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j?.settings)CFG(j.settings);}).catch(()=>{});},[]);
  const money2=n=>new Intl.NumberFormat('fr-MA',{style:'currency',currency:cfg?.currency||'MAD'}).format(n/100);
  const current=d?.tickets.find(t=>t.table===table);
  const today=d?.sales.filter(s=>date.format(new Date(s.createdAt))===d.day)||[];
  const sum=today.reduce((s,t)=>s+t.cents,0);
  const locked=current&&current.status!=='ouvert';
- const currentLines=locked?current.lines:(d?.catalogue||[]).filter(p=>items[p.id]>0).map(p=>({_key:p.id,name:p.name,unitCents:p.cents,quantity:items[p.id]}));
+ const draftLines=(d?.catalogue||[]).filter(p=>items[p.id]>0).map(p=>({_key:p.id,name:p.name,unitCents:(locked?current.lines.find(l=>l._key===p.id)?.unitCents:undefined)??p.cents,quantity:items[p.id]}));
+ const currentLines=locked?[...current.lines,...draftLines]:draftLines;
  const total=currentLines.reduce((s,p)=>s+p.unitCents*p.quantity,0);
  const vat=cfg?.vatRate??20;
  const ht=total/(1+vat/100);
- function choose(n,data=d){A(n);I(Object.fromEntries((data?.tickets.find(t=>t.table===n)?.lines||[]).map(l=>[l._key,l.quantity])));T('Caisse');M('');}
+ function choose(n,data=d){A(n);I(Object.fromEntries((data?.tickets.find(t=>t.table===n&&t.status==='ouvert')?.lines||[]).map(l=>[l._key,l.quantity])));T('Caisse');M('');}
  async function request(action,n,rev,extra){const r=await fetch('/api/pos',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,table:n,rev,...extra})});const j=await r.json();if(!r.ok)throw Error(j.error);}
  async function perform(action,n=table){B(true);M('');try{
  let t=d.tickets.find(x=>x.table===n);
@@ -30,8 +31,8 @@ export default function CashRegister(){
   await request('save',n,t?._rev||null,{items:Object.fromEntries(Object.entries(items).filter(([,q])=>q>0))});
   const fresh=await load();t=fresh.tickets.find(x=>x.table===n);
  }
- if(action!=='save')await request(action,n,t?._rev||null,action==='pay'?{payment}:{});
- const fresh=await load();if(tab==='Caisse'){choose(n,fresh);}M({save:'Ticket enregistré.',send:'Ticket transmis à la cuisine.',ready:'Ticket marqué prêt.',pay:'Encaissement enregistré.',cancel:'Ticket annulé.'}[action]);
+ if(action!=='save')await request(action,n,t?._rev||null,action==='pay'?{payment}:action==='add'?{items:Object.fromEntries(Object.entries(items).filter(([,q])=>q>0))}:{});
+ const fresh=await load();if(tab==='Caisse'){choose(n,fresh);}M({add:'Complément transmis à la cuisine.',save:'Ticket enregistré.',send:'Ticket transmis à la cuisine.',ready:'Ticket marqué prêt.',pay:'Encaissement enregistré.',cancel:'Ticket annulé.'}[action]);
  }catch(e){M(e.message);}finally{B(false);}}
  const setQty=(id,delta)=>I(prev=>({...prev,[id]:Math.max(0,Math.min(99,(prev[id]||0)+delta))}));
  const journal=(rows)=>rows.length?<div className="demo-scroll"><table><thead><tr><th>Date</th><th>Table</th><th>Paiement</th><th>Total</th></tr></thead><tbody>{rows.map(x=><tr key={x._id}><td>{new Date(x.createdAt).toLocaleString('fr-MA',{timeZone:'Africa/Casablanca'})}</td><td>{x.table}</td><td>{names[x.payment]||'Non renseigné'}</td><td>{money(x.cents)}</td></tr>)}</tbody></table></div>:<p className="muted">Aucun encaissement enregistré.</p>;
@@ -55,21 +56,23 @@ export default function CashRegister(){
      <div className="px-head"><h2>Menu</h2><span>Table {table}</span></div>
      <div className="px-chips">{['Tous','Boissons','Plats','Desserts'].map(c=><button key={c} type="button" className="px-chip" aria-pressed={cat===c} onClick={()=>C(c)}>{c}</button>)}</div>
      <label className="px-search">Rechercher<input value={search} onChange={e=>S(e.target.value)} placeholder="Nom du produit" /></label>
-     <div className="px-grid">{d.catalogue.filter(p=>(cat==='Tous'||category(p)===cat)&&p.name.toLowerCase().includes(search.trim().toLowerCase())).map(p=><button type="button" key={p.id} className="px-card" disabled={busy||locked} style={{background:PAL[d.catalogue.indexOf(p)%PAL.length]}} onClick={()=>setQty(p.id,1)}><strong>{p.name}</strong><span>{money(p.cents)}</span></button>)}</div>
+     <div className="px-grid">{d.catalogue.filter(p=>(cat==='Tous'||category(p)===cat)&&p.name.toLowerCase().includes(search.trim().toLowerCase())).map(p=><button type="button" key={p.id} className="px-card" disabled={busy} style={{background:PAL[d.catalogue.indexOf(p)%PAL.length]}} onClick={()=>setQty(p.id,1)}><strong>{p.name}</strong><span>{money(p.cents)}</span></button>)}</div>
     </section>
     <aside className="px-panel px-ticket">
      <div className="px-head"><h2>Ticket</h2><span>Table {table} · {current?names[current.status]:'Non enregistré'}</span></div>
-     <ul className="px-lines">{currentLines.map(l=><li key={l._key}><div className="px-line-main"><span><i>{l.quantity} ×</i> {l.name}</span><b>{money(l.quantity*l.unitCents)}</b></div>{!locked&&<div className="px-qty"><button type="button" aria-label={`Retirer ${l.name}`} disabled={busy} onClick={()=>setQty(l._key,-1)}>−</button><button type="button" aria-label={`Ajouter ${l.name}`} disabled={busy} onClick={()=>setQty(l._key,1)}>+</button></div>}</li>)}</ul>
+     {locked&&<p className="px-sub">Les articles déjà transmis restent inchangés. Ajoutez un complément depuis le menu, puis envoyez-le en cuisine.</p>}
+     <ul className="px-lines">{currentLines.map((l,i)=>{const sent=locked&&i<current.lines.length;return <li key={`${sent?'sent':'draft'}-${l._key}`}><div className="px-line-main"><span><i>{l.quantity} ×</i> {l.name}</span><b>{money(l.quantity*l.unitCents)}</b></div>{locked&&!sent&&<small>Complément à envoyer</small>}{!sent&&<div className="px-qty"><button type="button" aria-label={`Retirer ${l.name}`} disabled={busy} onClick={()=>setQty(l._key,-1)}>−</button><button type="button" aria-label={`Ajouter ${l.name}`} disabled={busy} onClick={()=>setQty(l._key,1)}>+</button></div>}</li>;})}</ul>
      {!currentLines.length&&<p className="px-empty">Aucun article. Touchez un produit pour ouvrir le ticket.</p>}
      <div className="px-total"><span>Total</span><strong>{money2(total)}</strong></div>
      {total>0&&<p className="px-sub">TVA {vat} % incluse {money2(Math.round(total-ht))} · HT {money2(Math.round(ht))}</p>}
      <label className="px-select">Mode de paiement<select value={payment} onChange={e=>P(e.target.value)}>{['especes','carte','autre'].filter(x=>cfg?.payments?.[x]!==false).map(x=><option key={x} value={x}>{names[x]}</option>)}</select></label>
-     <button type="button" className="px-primary" disabled={!total||busy} onClick={()=>perform('pay')}>Encaisser</button>
+     <button type="button" className="px-primary" disabled={!total||busy||(locked&&draftLines.length>0)} onClick={()=>perform('pay')}>Encaisser</button>
+     {locked&&draftLines.length>0&&<button type="button" className="px-ghost" disabled={busy} onClick={()=>perform('add')}>Envoyer le complément en cuisine</button>}
      {!locked&&<div className="px-actions"><button type="button" className="px-ghost" disabled={!total||busy} onClick={()=>perform('save')}>Enregistrer</button><button type="button" className="px-ghost" disabled={!total||busy} onClick={()=>perform('send')}>Envoyer en cuisine</button>{current&&<button type="button" className="px-ghost danger" disabled={busy} onClick={()=>{if(confirm('Annuler ce ticket ouvert ?'))perform('cancel');}}>Annuler le ticket</button>}</div>}
      <p className="px-sub">{cfg?.receiptHeader||'Enregistre le règlement déjà reçu, sans débiter de carte.'}</p>
     </aside>
    </div>}
-   {tab==='Cuisine'&&<section className="px-panel"><div className="px-head"><h2>Cuisine</h2><span>{d.tickets.filter(t=>t.status!=='ouvert').length} commande(s)</span></div><div className="px-orders">{d.tickets.filter(t=>t.status!=='ouvert').map(t=><article className="px-order" data-state={t.status} key={t._id}><div><strong>Table {t.table}</strong><span>{new Date(t.createdAt).toLocaleTimeString('fr-MA',{timeZone:'Africa/Casablanca',hour:'2-digit',minute:'2-digit'})} · {t.lines.length} article(s)</span><em>{names[t.status]}</em></div><ul>{t.lines.map(l=><li key={l._key}>{l.quantity} × {l.name}</li>)}</ul>{t.status==='cuisine'&&<button type="button" className="px-ghost" disabled={busy} onClick={()=>perform('ready',t.table)}>Marquer prêt</button>}</article>)}</div>{!d.tickets.some(t=>t.status!=='ouvert')&&<p className="px-empty">Aucun ticket transmis.</p>}</section>}
+   {tab==='Cuisine'&&<section className="px-panel"><div className="px-head"><h2>Cuisine</h2><span>{d.tickets.filter(t=>t.status!=='ouvert').length} commande(s)</span></div><div className="px-orders">{d.tickets.filter(t=>t.status!=='ouvert').map(t=><article className="px-order" data-state={t.status} key={t._id}><div><strong>Table {t.table}</strong><span>{new Date(t.createdAt).toLocaleTimeString('fr-MA',{timeZone:'Africa/Casablanca',hour:'2-digit',minute:'2-digit'})} · {t.lines.length} article(s)</span><em>{names[t.status]}</em></div><ul>{t.pendingLines&&<li><strong>Complément uniquement</strong></li>}{(t.pendingLines||t.lines).map(l=><li key={l._key}>{l.quantity} × {l.name}</li>)}</ul>{t.status==='cuisine'&&<button type="button" className="px-ghost" disabled={busy} onClick={()=>perform('ready',t.table)}>Marquer prêt</button>}</article>)}</div>{!d.tickets.some(t=>t.status!=='ouvert')&&<p className="px-empty">Aucun ticket transmis.</p>}</section>}
    {(tab==='Tickets'||tab==='Rapports')&&<section className="px-panel"><div className="px-head"><h2>{tab==='Rapports'?'Encaissements du jour':'Historique des encaissements'}</h2></div>{journal(tab==='Rapports'?today:d.sales)}<p className="px-sub">Fuseau Maroc · historique limité aux 200 dernières ventes.</p></section>}
    {tab==='Réglages'&&<><SettingsPanel cfg={cfg} onSaved={CFG} /><Team /></>}
   </>}
