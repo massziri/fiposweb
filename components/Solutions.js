@@ -1,5 +1,5 @@
 const items = [
-  ['/images/pos-hd.webp', 'Terminal de point de vente', 'FIPOSWEB Caisse', 'Créez vos tickets de caisse, encaissez vos ventes et suivez-les dans votre journal.', 'caisse', '/caisse', 'Ouvrir FIPOSWEB Caisse', true],
+  ['/images/caisse-1.webp', 'Terminal de paiement FIPOSWEB Caisse sur un comptoir', 'FIPOSWEB Caisse', 'Créez vos tickets, encaissez vos ventes et suivez-les dans votre journal.', 'caisse', '/caisse', 'Ouvrir FIPOSWEB Caisse', true],
   ['/images/fin-hd.webp', 'Calculatrice et documents financiers', 'FIPOSWEB Comptabilité', 'Enregistrez vos écritures et suivez vos ventes, vos achats et votre solde dans le tableau de bord.', 'comptabilite', '/comptabilite', 'Ouvrir FIPOSWEB Comptabilité', true],
   ['/images/gest-hd.webp', 'Poste de travail en entreprise', 'Solutions de gestion', 'Tableaux de bord et automatisation pour piloter votre activité au quotidien.', 'gestion', null, null, false],
 ];
