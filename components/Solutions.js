@@ -13,8 +13,7 @@ export default function Solutions() {
           Des outils pour <span className="accent">gérer votre activité.</span>
         </h2>
         <p className="lead">
-          Créez votre compte pour gérer vos ventes et votre comptabilité en ligne. pour vos ventes et votre comptabilité, ou découvrez nos
-          solutions de gestion sur mesure.
+          Créez votre compte pour gérer vos ventes et votre comptabilité en ligne, ou découvrez nos solutions de gestion sur mesure.
         </p>
       </div>
       <div className="grid">
