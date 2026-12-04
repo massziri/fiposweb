@@ -36,6 +36,7 @@ export default function CashRegister(){
  const setQty=(id,delta)=>I(prev=>({...prev,[id]:Math.max(0,Math.min(99,(prev[id]||0)+delta))}));
  const journal=(rows)=>rows.length?<div className="demo-scroll"><table><thead><tr><th>Date</th><th>Table</th><th>Paiement</th><th>Total</th></tr></thead><tbody>{rows.map(x=><tr key={x._id}><td>{new Date(x.createdAt).toLocaleString('fr-MA',{timeZone:'Africa/Casablanca'})}</td><td>{x.table}</td><td>{names[x.payment]||'Non renseigné'}</td><td>{money(x.cents)}</td></tr>)}</tbody></table></div>:<p className="muted">Aucun encaissement enregistré.</p>;
  const nav=['Salle','Caisse','Produits','Tickets','Cuisine','Rapports','Réglages'];
+ const PAL=['linear-gradient(145deg,#18a0e4,#0f63ad)','linear-gradient(145deg,#1dbf84,#0b6b50)','linear-gradient(145deg,#e68a1b,#b85807)','linear-gradient(145deg,#8157e2,#482ba6)','linear-gradient(145deg,#cf3d60,#7d1a33)','linear-gradient(145deg,#2d8ee3,#1a4f94)'];
  return <div className="posx">
   <div className="px-bar">
    <div className="px-brand"><span className="px-logo">€</span><div><strong>FIPOSWEB</strong><small>CAISSE</small></div></div>
@@ -49,12 +50,12 @@ export default function CashRegister(){
    {(tab==='Salle'||tab==='Rapports')&&<div className="px-kpis">{[['Recette du jour',money(sum)],['Encaissements',today.length],['Panier moyen',money(today.length?Math.round(sum/today.length):0)],['Tickets ouverts',d.tickets.length]].map(([k,v])=><div key={k}><span>{k}</span><strong>{v}</strong></div>)}</div>}
    {tab==='Salle'&&<section className="px-panel"><div className="px-head"><h2>Salle</h2><span>6 tables</span></div><div className="px-tables">{[1,2,3,4,5,6].map(n=>{const t=d.tickets.find(x=>x.table===n);return <button key={n} type="button" className="px-table" data-state={t?(t.status==='pret'?'ready':'busy'):'free'} onClick={()=>choose(n)}><strong>T{n}</strong><span>{n>4?2:4} couverts</span><em>{t?names[t.status]:'Libre'}</em></button>;})}</div></section>}
    {tab==='Produits'&&<ProductManager catalogue={d.catalogue} onChanged={async()=>{await load();M('Catalogue mis à jour.');}} />}
-   {tab==='Caisse'&&<div className="px-pos">
+   {tab==='Caisse'&&<div className="px-pos"><section className="px-panel px-salle"><div className="px-head"><h2>Salle</h2><span>6 tables</span></div><div className="px-tables">{[1,2,3,4,5,6].map(n=>{const t=d.tickets.find(x=>x.table===n);return <button key={n} type="button" className="px-table" data-state={t?(t.status==='pret'?'ready':'busy'):'free'} aria-pressed={table===n} onClick={()=>choose(n)}><strong>T{n}</strong><span>{n>4?2:4} couverts</span><em>{t?names[t.status]:'Libre'}</em></button>;})}</div></section>
     <section className="px-panel px-menu">
      <div className="px-head"><h2>Menu</h2><span>Table {table}</span></div>
      <div className="px-chips">{['Tous','Boissons','Plats','Desserts'].map(c=><button key={c} type="button" className="px-chip" aria-pressed={cat===c} onClick={()=>C(c)}>{c}</button>)}</div>
      <label className="px-search">Rechercher<input value={search} onChange={e=>S(e.target.value)} placeholder="Nom du produit" /></label>
-     <div className="px-grid">{d.catalogue.filter(p=>(cat==='Tous'||category(p)===cat)&&p.name.toLowerCase().includes(search.trim().toLowerCase())).map(p=><button type="button" key={p.id} className="px-card" data-cat={category(p)} disabled={busy||locked} onClick={()=>setQty(p.id,1)}><strong>{p.name}</strong><span>{money(p.cents)}</span></button>)}</div>
+     <div className="px-grid">{d.catalogue.filter(p=>(cat==='Tous'||category(p)===cat)&&p.name.toLowerCase().includes(search.trim().toLowerCase())).map(p=><button type="button" key={p.id} className="px-card" disabled={busy||locked} style={{background:PAL[d.catalogue.indexOf(p)%PAL.length]}} onClick={()=>setQty(p.id,1)}><strong>{p.name}</strong><span>{money(p.cents)}</span></button>)}</div>
     </section>
     <aside className="px-panel px-ticket">
      <div className="px-head"><h2>Ticket</h2><span>Table {table} · {current?names[current.status]:'Non enregistré'}</span></div>
