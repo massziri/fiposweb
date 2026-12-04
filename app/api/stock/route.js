@@ -8,8 +8,8 @@ async function guard(req){const a=await access(req.cookies,'caisse');if(a?.denie
 export async function GET(req){
  const g=await guard(req);if(g.err)return g.err;const owner=g.a.owner;
  try{const {result}=await query(`{"stock":*[_type=="fiposStock" && owner=="${owner}"]{_id,productId,quantity,threshold,costCents},"customs":*[_type=="fiposProduct" && owner=="${owner}" && active==true]{_id,name,cents}}`);
-  const products=[...catalogue,...result.customs.map(c=>({id:c._id.replace('fipos-product-',''),name:c.name,cents:c.cents}))];
-  const items=products.map(p=>{const s=result.stock.find(x=>x.productId===p.id);return{id:p.id,name:p.name,cents:p.cents,quantity:s?.quantity??0,threshold:s?.threshold??5,costCents:s?.costCents??Math.round(p.cents*0.4),exists:Boolean(s)};});
+  const products=[...catalogue,...(result.customs||[]).map(c=>({id:c._id.replace('fipos-product-',''),name:c.name,cents:c.cents}))];
+  const items=products.map(p=>{const s=(result.stock||[]).find(x=>x.productId===p.id);return{id:p.id,name:p.name,cents:p.cents,quantity:s?.quantity??0,threshold:s?.threshold??5,costCents:s?.costCents??Math.round(p.cents*0.4),exists:Boolean(s)};});
   return out({items});}catch{return out({error:'Stock indisponible.'},503);}
 }
 export async function POST(req){

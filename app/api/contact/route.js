@@ -53,7 +53,8 @@ export async function POST(req) {
   }
 
   // 2) Envoi e-mail. Deux voies, dans l'ordre : SMTP (boîte existante) puis Resend.
-  const { CONTACT_EMAIL, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM } = process.env;
+  const { CONTACT_EMAIL, CONTACT_EMAIL_2, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM } = process.env;
+  const recipients = [CONTACT_EMAIL, CONTACT_EMAIL_2].filter(Boolean);
   const body = `Nom : ${name}\nE-mail : ${email}\n\n${message}`;
   const subject = `Demande de devis FIPOSWEB — ${name}`;
 
@@ -68,7 +69,7 @@ export async function POST(req) {
         connectionTimeout: 9000, greetingTimeout: 9000, socketTimeout: 12000,
       });
       const info = await transporter.sendMail({
-        from: SMTP_FROM || SMTP_USER, to: CONTACT_EMAIL, replyTo: email, subject, text: body,
+        from: SMTP_FROM || SMTP_USER, to: recipients, replyTo: email, subject, text: body,
       });
       if (info?.accepted?.length) {
         if (token && stored) await markSent(id, String(info.messageId || 'smtp'));
@@ -81,17 +82,25 @@ export async function POST(req) {
   const { RESEND_API_KEY, CONTACT_FROM } = process.env;
   if (RESEND_API_KEY && CONTACT_FROM && CONTACT_EMAIL) {
     try {
-      const res = await fetch('https://api.resend.com/emails', {
-        method: 'POST', signal: AbortSignal.timeout(10000),
-        headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ from: CONTACT_FROM, to: [CONTACT_EMAIL], reply_to: email, subject, text: body }),
-      });
-      const result = await res.json().catch(() => null);
-      if (res.ok && typeof result?.id === 'string' && result.id.length) {
-        if (token && stored) await markSent(id, result.id);
+      let sentId = null;
+      const refused = [];
+      for (const to of recipients) {
+        try {
+          const res = await fetch('https://api.resend.com/emails', {
+            method: 'POST', signal: AbortSignal.timeout(10000),
+            headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ from: CONTACT_FROM, to: [to], reply_to: email, subject, text: body }),
+          });
+          const result = await res.json().catch(() => null);
+          if (res.ok && typeof result?.id === 'string' && result.id.length) sentId = result.id;
+          else refused.push(`${to}: ${res.status}`);
+        } catch { refused.push(`${to}: indisponible`); }
+      }
+      if (sentId) {
+        if (token && stored) await markSent(id, sentId);
         return Response.json({ ok: true, emailed: true, channel: 'resend' });
       }
-      console.error('Contact: envoi refusé', res.status);
+      console.error('Contact: envoi refusé', refused.join(' | '));
     } catch { console.error('Contact: prestataire indisponible'); }
   }
 

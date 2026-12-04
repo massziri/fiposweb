@@ -11,7 +11,7 @@ const stockId=(owner,id)=>`fipos-stock-${owner}-${id}`;
 export async function GET(req){
  const a=await access(req.cookies, 'caisse').catch(()=>null);if(a?.denied)return out({error:"Ce compte n’a pas accès à FIPOSWEB Caisse."},403);const owner=a?.owner; if(!owner)return error('Connexion requise.',401);
  if(a?.role==="kitchen")return error("Accès réservé au gérant.",403);
- try{const {result}=await query(`{"tickets":*[_type=="fiposTicket" && owner=="${owner}" && status in ${JSON.stringify(ACTIVE)}]${projection},"sales":*[_type=="fiposSale" && owner=="${owner}"]|order(createdAt desc)[0...200]${projection},"customs":*[_type=="fiposProduct" && owner=="${owner}" && active==true]{_id,name,cents,category},"stock":*[_type=="fiposStock" && owner=="${owner}"]{_id,productId,quantity,threshold,costCents}`);return out({...result,catalogue:[...catalogue.map(c=>({...c})),...result.customs.map(c=>({id:c._id.replace("fipos-product-",""),name:c.name,cents:c.cents,category:c.category,custom:true,_rev:c._rev}))],day:day()});}catch{return error('Impossible de charger la caisse.',503);}
+ try{const {result}=await query(`{"tickets":*[_type=="fiposTicket" && owner=="${owner}" && status in ${JSON.stringify(ACTIVE)}]${projection},"sales":*[_type=="fiposSale" && owner=="${owner}"]|order(createdAt desc)[0...200]${projection},"customs":*[_type=="fiposProduct" && owner=="${owner}" && active==true]{_id,name,cents,category},"stock":*[_type=="fiposStock" && owner=="${owner}"]{_id,productId,quantity,threshold,costCents}`);return out({...result,catalogue:[...catalogue.map(c=>({...c})),...result.customs.map(c=>({id:c._id.replace("fipos-product-",""),name:c.name,cents:c.cents,category:c.category,custom:true,_rev:c._rev}))],day:day()});}catch(e){console.error('POS GET',e?.message,e?.status);return error('Impossible de charger la caisse.',503);}
 }
 export async function POST(req){
  const a=await access(req.cookies, 'caisse').catch(()=>null);if(a?.denied)return out({error:"Ce compte n’a pas accès à FIPOSWEB Caisse."},403);const owner=a?.owner;if(!owner)return error('Connexion requise.',401);
@@ -32,7 +32,7 @@ export async function POST(req){
   if(!adding&&active&&t.status!=='ouvert')return error('Ce ticket a déjà été transmis en cuisine.',409);
   if(!data.items||typeof data.items!=='object'||Array.isArray(data.items))return error('Articles invalides.',400);
   const {result:customs}=await query(`*[_type=="fiposProduct" && owner=="${owner}" && active==true]{_id,name,cents}`);
-  const all=[...catalogue,...customs.map(c=>({id:c._id.replace("fipos-product-",""),name:c.name,cents:c.cents}))];
+  const all=[...catalogue,...(customs||[]).map(c=>({id:c._id.replace("fipos-product-",""),name:c.name,cents:c.cents}))];
   const lines=[];for(const [id,quantity] of Object.entries(data.items)){const p=all.find(x=>x.id===id);if(!p||!Number.isInteger(quantity)||quantity<1||quantity>99)return error('Quantité ou article invalide.',400);lines.push({_key:id,name:p.name,quantity,unitCents:p.cents});}
   if(!lines.length)return error('Le ticket est vide.',400);
   if(adding){
