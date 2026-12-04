@@ -6,7 +6,8 @@ import Team from './Team';
 const money=n=>new Intl.NumberFormat('fr-MA',{style:'currency',currency:'MAD'}).format(n/100);
 const date=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Casablanca',year:'numeric',month:'2-digit',day:'2-digit'});
 const names={ouvert:'Ouvert',cuisine:'En cuisine',pret:'Prêt',especes:'Espèces',carte:'Carte',autre:'Autre'};
-const category=p=>['cafe','the','jus'].includes(p.id)?'Boissons':p.id==='dessert'?'Desserts':'Plats';
+const category=p=>p.category||(['cafe','the','jus'].includes(p.id)?'Boissons':p.id==='dessert'?'Desserts':'Plats');
+const sick={Boissons:0,Plats:1,Desserts:2};
 export default function CashRegister(){
  const [d,D]=useState(null),[tab,T]=useState('Salle'),[table,A]=useState(1),[items,I]=useState({}),[cat,C]=useState('Tous'),[search,S]=useState(''),[payment,P]=useState('especes'),[busy,B]=useState(false),[msg,M]=useState(''),[cfg,CFG]=useState(null);
  async function load(){const r=await fetch('/api/pos',{cache:'no-store'});if(r.status===401){window.location.replace('/caisse/login?next=%2Fcaisse');throw Error('Connexion requise.');}const j=await r.json();if(!r.ok)throw Error(j.error);D(j);return j;}
@@ -19,6 +20,8 @@ export default function CashRegister(){
  const locked=current&&current.status!=='ouvert';
  const currentLines=locked?current.lines:(d?.catalogue||[]).filter(p=>items[p.id]>0).map(p=>({_key:p.id,name:p.name,unitCents:p.cents,quantity:items[p.id]}));
  const total=currentLines.reduce((s,p)=>s+p.unitCents*p.quantity,0);
+ const vat=cfg?.vatRate??20;
+ const ht=total/(1+vat/100);
  function choose(n,data=d){A(n);I(Object.fromEntries((data?.tickets.find(t=>t.table===n)?.lines||[]).map(l=>[l._key,l.quantity])));T('Caisse');M('');}
  async function request(action,n,rev,extra){const r=await fetch('/api/pos',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,table:n,rev,...extra})});const j=await r.json();if(!r.ok)throw Error(j.error);}
  async function perform(action,n=table){B(true);M('');try{
@@ -32,19 +35,42 @@ export default function CashRegister(){
  }catch(e){M(e.message);}finally{B(false);}}
  const setQty=(id,delta)=>I(prev=>({...prev,[id]:Math.max(0,Math.min(99,(prev[id]||0)+delta))}));
  const journal=(rows)=>rows.length?<div className="demo-scroll"><table><thead><tr><th>Date</th><th>Table</th><th>Paiement</th><th>Total</th></tr></thead><tbody>{rows.map(x=><tr key={x._id}><td>{new Date(x.createdAt).toLocaleString('fr-MA',{timeZone:'Africa/Casablanca'})}</td><td>{x.table}</td><td>{names[x.payment]||'Non renseigné'}</td><td>{money(x.cents)}</td></tr>)}</tbody></table></div>:<p className="muted">Aucun encaissement enregistré.</p>;
- return <div className="pos"><nav className="pos-nav" aria-label="Navigation caisse">{['Salle','Caisse','Produits','Tickets','Cuisine','Rapports','Réglages'].map(x=><button type="button" key={x} disabled={busy||!d} aria-pressed={tab===x} onClick={()=>{T(x);M('');}}>{x}</button>)}<button type="button" disabled={busy} onClick={async()=>{try{const fresh=await load();if(tab==='Caisse')choose(table,fresh);M('Caisse actualisée.');}catch(e){M(e.message);}}}>Actualiser</button><button type="button" disabled={busy} onClick={async()=>{await fetch('/api/auth/logout',{method:'POST'});location.href='/caisse/login';}}>Se déconnecter</button></nav>
- {msg&&<p role="status" className="pos-message">{msg}</p>}
- {!d&&!msg&&<p>Chargement de la caisse…</p>}
- {d&&<>
- {(tab==='Salle'||tab==='Rapports')&&<div className="demo-kpis">{[['Recette du jour',money(sum)],['Encaissements',today.length],['Panier moyen',money(today.length?Math.round(sum/today.length):0)],['Tickets ouverts',d.tickets.length]].map(([k,v])=><div key={k}><span>{k}</span><strong>{v}</strong></div>)}</div>}
- {tab==='Salle'&&<section className="demo-panel"><h2>Plan de salle</h2><div className="pos-tables">{[1,2,3,4,5,6].map(n=>{const t=d.tickets.find(x=>x.table===n);return <button key={n} type="button" className="pos-table" data-busy={!!t} onClick={()=>choose(n)}><strong>Table {n}</strong><span>{n>4?2:4} places · {t?names[t.status]:'Libre'}</span></button>;})}</div></section>}
- {tab==='Produits'&&<ProductManager catalogue={d.catalogue} onChanged={async()=>{await load();M('Catalogue mis à jour.');}} />}
- {(tab==='Caisse')&&<div className='demo-grid'><section className="demo-panel"><h2>{tab==='Caisse'?`Produits · Table ${table}`:'Catalogue des produits'}</h2><div className="pos-nav">{['Tous','Boissons','Plats','Desserts'].map(c=><button key={c} type="button" aria-pressed={cat===c} onClick={()=>C(c)}>{c}</button>)}</div><label className="form pos-search">Rechercher un produit<input value={search} onChange={e=>S(e.target.value)} /></label><div className="pos-products">{d.catalogue.filter(p=>(cat==='Tous'||category(p)===cat)&&p.name.toLowerCase().includes(search.trim().toLowerCase())).map(p=><button type="button" key={p.id} data-cat={category(p)} disabled={tab==='Caisse'&&(busy||locked)} onClick={()=>{if(tab==='Produits'){T('Caisse');if(locked)return;}setQty(p.id,1);}}><strong>{p.name}</strong><span>{money(p.cents)} <b aria-hidden="true">＋</b></span></button>)}</div></section>
- {tab==='Caisse'&&<section className="demo-panel"><h2>Ticket · Table {table}</h2><p className="muted">{current?names[current.status]:'Non enregistré'}</p><ul className="ticket-lines">{currentLines.map(l=><li key={l._key}><span>{l.quantity} × {l.name}</span><span>{money(l.quantity*l.unitCents)}</span>{!locked&&<div className="pos-qty"><button type="button" aria-label={`Retirer ${l.name}`} disabled={busy} onClick={()=>setQty(l._key,-1)}>−</button><button type="button" aria-label={`Ajouter ${l.name}`} disabled={busy} onClick={()=>setQty(l._key,1)}>+</button></div>}</li>)}</ul><div className="ticket-total"><span>Total</span><strong>{money2(total)}</strong></div>{total>0&&<p className="muted">{cfg?.businessName?`${cfg.businessName} · `:''}dont TVA {cfg?.vatRate??20} % : {money2(Math.round(total-total/(1+(cfg?.vatRate??20)/100)))} · HT {money2(Math.round(total/(1+(cfg?.vatRate??20)/100)))}{cfg?.receiptFooter?` · ${cfg.receiptFooter}`:''}</p>}<div className="pos-actions">{!locked&&<><button type="button" className="btn outline" disabled={!total||busy} onClick={()=>perform('save')}>Enregistrer</button><button type="button" className="btn outline" disabled={!total||busy} onClick={()=>perform('send')}>Envoyer en cuisine</button>{current&&<button type="button" className="btn outline" disabled={busy} onClick={()=>{if(confirm('Annuler ce ticket ouvert ?'))perform('cancel');}}>Annuler le ticket</button>}</>}</div><label className="form pos-search">Mode de paiement<select value={payment} onChange={e=>P(e.target.value)}>{['especes','carte','autre'].filter(x=>cfg?.payments?.[x]!==false).map(x=><option key={x} value={x}>{names[x]}</option>)}</select></label><button type="button" className="btn" disabled={!total||busy} onClick={()=>perform('pay')}>Enregistrer l’encaissement</button><p className="muted">{cfg?.receiptHeader||'Enregistre le règlement déjà reçu, sans débiter de carte.'}</p></section>}
- </div>}
- {tab==='Cuisine'&&<section className="demo-panel"><h2>Commandes cuisine</h2><div className="pos-tables">{d.tickets.filter(t=>t.status!=='ouvert').map(t=><article className="pos-table" key={t._id}><strong>Table {t.table} · {names[t.status]}</strong><ul>{t.lines.map(l=><li key={l._key}>{l.quantity} × {l.name}</li>)}</ul>{t.status==='cuisine'&&<button type="button" className="btn" disabled={busy} onClick={()=>perform('ready',t.table)}>Marquer prêt</button>}</article>)}</div>{!d.tickets.some(t=>t.status!=='ouvert')&&<p>Aucun ticket transmis.</p>}</section>}
- {(tab==='Tickets'||tab==='Rapports')&&<section className="demo-panel"><h2>{tab==='Rapports'?'Encaissements du jour':'Historique des encaissements'}</h2>{journal(tab==='Rapports'?today:d.sales)}<p className="muted">Fuseau Maroc · historique limité aux 200 dernières ventes.</p></section>}
-{tab==='Réglages'&&<><SettingsPanel cfg={cfg} onSaved={CFG} /><Team /></>}
- </>}
+ const nav=['Salle','Caisse','Produits','Tickets','Cuisine','Rapports','Réglages'];
+ return <div className="posx">
+  <div className="px-bar">
+   <div className="px-brand"><span className="px-logo">€</span><div><strong>FIPOSWEB</strong><small>CAISSE</small></div></div>
+   <div className="px-meta"><span className="px-pill">Service du jour</span><span className="px-pill">Table <b>{table}</b></span></div>
+   <button type="button" className="px-ghost" disabled={busy} onClick={async()=>{await fetch('/api/auth/logout',{method:'POST'});location.href='/caisse/login';}}>Se déconnecter</button>
+  </div>
+  <nav className="px-nav" aria-label="Navigation caisse">{nav.map(x=><button type="button" key={x} className="px-chip" disabled={busy||!d} aria-pressed={tab===x} onClick={()=>{T(x);M('');}}>{x}</button>)}<button type="button" className="px-chip" disabled={busy} onClick={async()=>{try{const fresh=await load();if(tab==='Caisse')choose(table,fresh);M('Caisse actualisée.');}catch(e){M(e.message);}}}>Actualiser</button></nav>
+  {msg&&<p role="status" className="px-msg">{msg}</p>}
+  {!d&&!msg&&<p className="px-load">Chargement de la caisse…</p>}
+  {d&&<>
+   {(tab==='Salle'||tab==='Rapports')&&<div className="px-kpis">{[['Recette du jour',money(sum)],['Encaissements',today.length],['Panier moyen',money(today.length?Math.round(sum/today.length):0)],['Tickets ouverts',d.tickets.length]].map(([k,v])=><div key={k}><span>{k}</span><strong>{v}</strong></div>)}</div>}
+   {tab==='Salle'&&<section className="px-panel"><div className="px-head"><h2>Salle</h2><span>6 tables</span></div><div className="px-tables">{[1,2,3,4,5,6].map(n=>{const t=d.tickets.find(x=>x.table===n);return <button key={n} type="button" className="px-table" data-state={t?(t.status==='pret'?'ready':'busy'):'free'} onClick={()=>choose(n)}><strong>T{n}</strong><span>{n>4?2:4} couverts</span><em>{t?names[t.status]:'Libre'}</em></button>;})}</div></section>}
+   {tab==='Produits'&&<ProductManager catalogue={d.catalogue} onChanged={async()=>{await load();M('Catalogue mis à jour.');}} />}
+   {tab==='Caisse'&&<div className="px-pos">
+    <section className="px-panel px-menu">
+     <div className="px-head"><h2>Menu</h2><span>Table {table}</span></div>
+     <div className="px-chips">{['Tous','Boissons','Plats','Desserts'].map(c=><button key={c} type="button" className="px-chip" aria-pressed={cat===c} onClick={()=>C(c)}>{c}</button>)}</div>
+     <label className="px-search">Rechercher<input value={search} onChange={e=>S(e.target.value)} placeholder="Nom du produit" /></label>
+     <div className="px-grid">{d.catalogue.filter(p=>(cat==='Tous'||category(p)===cat)&&p.name.toLowerCase().includes(search.trim().toLowerCase())).map(p=><button type="button" key={p.id} className="px-card" data-cat={category(p)} disabled={busy||locked} onClick={()=>setQty(p.id,1)}><strong>{p.name}</strong><span>{money(p.cents)}</span></button>)}</div>
+    </section>
+    <aside className="px-panel px-ticket">
+     <div className="px-head"><h2>Ticket</h2><span>Table {table} · {current?names[current.status]:'Non enregistré'}</span></div>
+     <ul className="px-lines">{currentLines.map(l=><li key={l._key}><div className="px-line-main"><span><i>{l.quantity} ×</i> {l.name}</span><b>{money(l.quantity*l.unitCents)}</b></div>{!locked&&<div className="px-qty"><button type="button" aria-label={`Retirer ${l.name}`} disabled={busy} onClick={()=>setQty(l._key,-1)}>−</button><button type="button" aria-label={`Ajouter ${l.name}`} disabled={busy} onClick={()=>setQty(l._key,1)}>+</button></div>}</li>)}</ul>
+     {!currentLines.length&&<p className="px-empty">Aucun article. Touchez un produit pour ouvrir le ticket.</p>}
+     <div className="px-total"><span>Total</span><strong>{money2(total)}</strong></div>
+     {total>0&&<p className="px-sub">TVA {vat} % incluse {money2(Math.round(total-ht))} · HT {money2(Math.round(ht))}</p>}
+     <label className="px-select">Mode de paiement<select value={payment} onChange={e=>P(e.target.value)}>{['especes','carte','autre'].filter(x=>cfg?.payments?.[x]!==false).map(x=><option key={x} value={x}>{names[x]}</option>)}</select></label>
+     <button type="button" className="px-primary" disabled={!total||busy} onClick={()=>perform('pay')}>Encaisser</button>
+     {!locked&&<div className="px-actions"><button type="button" className="px-ghost" disabled={!total||busy} onClick={()=>perform('save')}>Enregistrer</button><button type="button" className="px-ghost" disabled={!total||busy} onClick={()=>perform('send')}>Envoyer en cuisine</button>{current&&<button type="button" className="px-ghost danger" disabled={busy} onClick={()=>{if(confirm('Annuler ce ticket ouvert ?'))perform('cancel');}}>Annuler le ticket</button>}</div>}
+     <p className="px-sub">{cfg?.receiptHeader||'Enregistre le règlement déjà reçu, sans débiter de carte.'}</p>
+    </aside>
+   </div>}
+   {tab==='Cuisine'&&<section className="px-panel"><div className="px-head"><h2>Cuisine</h2><span>{d.tickets.filter(t=>t.status!=='ouvert').length} commande(s)</span></div><div className="px-orders">{d.tickets.filter(t=>t.status!=='ouvert').map(t=><article className="px-order" data-state={t.status} key={t._id}><div><strong>Table {t.table}</strong><span>{new Date(t.createdAt).toLocaleTimeString('fr-MA',{timeZone:'Africa/Casablanca',hour:'2-digit',minute:'2-digit'})} · {t.lines.length} article(s)</span><em>{names[t.status]}</em></div><ul>{t.lines.map(l=><li key={l._key}>{l.quantity} × {l.name}</li>)}</ul>{t.status==='cuisine'&&<button type="button" className="px-ghost" disabled={busy} onClick={()=>perform('ready',t.table)}>Marquer prêt</button>}</article>)}</div>{!d.tickets.some(t=>t.status!=='ouvert')&&<p className="px-empty">Aucun ticket transmis.</p>}</section>}
+   {(tab==='Tickets'||tab==='Rapports')&&<section className="px-panel"><div className="px-head"><h2>{tab==='Rapports'?'Encaissements du jour':'Historique des encaissements'}</h2></div>{journal(tab==='Rapports'?today:d.sales)}<p className="px-sub">Fuseau Maroc · historique limité aux 200 dernières ventes.</p></section>}
+   {tab==='Réglages'&&<><SettingsPanel cfg={cfg} onSaved={CFG} /><Team /></>}
+  </>}
  </div>;
 }
