@@ -19,6 +19,14 @@ export async function POST(req){try{
  const raw=await req.text();if(raw.length>2900000)return out({error:'Requête trop grande.'},413);
  let d;try{d=JSON.parse(raw);}catch{return out({error:'Format invalide.'},400);}
  if(!d||typeof d!=='object')return out({error:'Format invalide.'},400);
+ if(d.action==='rename'){
+  if(!/^fipos-acc-[a-f0-9-]{36}$/.test(d.id||''))return out({error:'Référence invalide.'},400);
+  const newName=text(d.label,120);
+  if(!newName)return out({error:'Nom du client invalide.'},400);
+  const {result}=await query(`*[_id=="${d.id}" && _type=="fiposAccounting" && owner=="${a.owner}" && kind=="client"][0]{_rev}`);
+  if(!result)return out({error:'Client introuvable.'},404);
+  await mutate([{patch:{id:d.id,ifRevisionID:result._rev,set:{label:newName}}}]);return out({ok:true});
+ }
  if(d.action==='paid'){
   if(!/^fipos-acc-[a-f0-9-]{36}$/.test(d.id||''))return out({error:'Référence invalide.'},400);
   const {result}=await query(`*[_id=="${d.id}" && _type=="fiposAccounting" && owner=="${a.owner}" && kind in ["invoice","purchase"]][0]{_rev,status}`);
