@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = { title: 'LeadPulse MA — Espace de prospection' };
 
 export default async function Page() {
-  const user = currentUser(await cookies());
+  const user = await currentUser(await cookies());
   if (!user) redirect('/leadpulse/login');
   return <App user={user} />;
 }

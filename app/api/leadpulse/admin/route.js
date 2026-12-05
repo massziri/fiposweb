@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { currentUser, isManagerRole } from '../../../../lib/leadpulse/auth';
-import { createUser, deleteUser, listUsers, patchUser, lpUserId, publicUser } from '../../../../lib/leadpulse/users';
+import { createUser, deleteUser, getUserByEmail, getUserById, listUsers, patchUser, publicUser } from '../../../../lib/leadpulse/users';
 import { loadScript, saveScript, DEFAULT_SCRIPT } from '../../../../lib/leadpulse/store';
 
 export const runtime = 'nodejs';
@@ -61,7 +61,7 @@ export async function POST(req) {
       const id = str(data?.userId, 80);
       if (!id) return bad('Compte inconnu.', 404);
       if (isManagerRole(me.role)) {
-        const target = await getUserByIdSafe(id);
+        const target = await getUserById(id);
         if (!target) return bad('Compte introuvable.', 404);
         if (target.role === 'admin' && me.role !== 'admin') return bad('Seul un Admin peut modifier un Admin.', 403);
       } else {
@@ -114,7 +114,3 @@ export async function POST(req) {
   }
 }
 
-async function getUserByIdSafe(id) {
-  const { getUserById } = await import('../../../../lib/leadpulse/users');
-  return getUserById(id);
-}

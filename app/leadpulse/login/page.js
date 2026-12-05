@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Connexion — LeadPulse MA' };
 
 export default async function Page() {
-  if (currentUser(await cookies())) redirect('/leadpulse');
+  if (await currentUser(await cookies())) redirect('/leadpulse');
   const total = await countUsers().catch(() => -1);
   return (
     <main className="lp-root">
