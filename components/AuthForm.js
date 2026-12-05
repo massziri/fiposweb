@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 
 export default function AuthForm({ mode, base = '/caisse', product = 'la caisse' }) {
@@ -14,16 +14,7 @@ export default function AuthForm({ mode, base = '/caisse', product = 'la caisse'
   const [error, setError] = useState('');
   const [done, setDone] = useState('');
 
-  useEffect(() => {
-    const q = new URLSearchParams(window.location.search);
-    if (q.get('refus')) {
-      setError(
-        base === '/comptabilite'
-          ? 'Ce compte n’a pas accès à FIPOSWEB Comptabilité. Utilisez un compte Comptabilité.'
-          : 'Ce compte n’a pas accès à FIPOSWEB Caisse. Utilisez un compte Caisse.'
-      );
-    }
-  }, [base]);
+
 
   async function submit(e) {
     e.preventDefault();
