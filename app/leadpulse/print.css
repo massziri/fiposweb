@@ -1,0 +1,15 @@
+@media print {
+  .lp-side, .lp-top-actions, .lp-nav, .lp-tabs, .lp-btn, .lp-filters, .lp-no-print { display: none !important; }
+  .lp-shell { display: block; }
+  .lp-main { padding: 0; }
+  .lp-root { background: #fff; font-size: 12px; }
+  .lp-panel, .lp-kpi { box-shadow: none; border-color: #cfd8e6; break-inside: avoid; }
+  .lp-scroll { max-height: none; overflow: visible; }
+  .lp-table th { background: #f4f6fa !important; }
+  @page { margin: 14mm; }
+}
+.lp-print-head { display: none; }
+@media print {
+  .lp-print-head { display: block; margin-bottom: 10px; font-size: 12px; color: #33445c; }
+  .lp-print-head b { font-size: 15px; }
+}

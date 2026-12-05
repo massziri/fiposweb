@@ -6,10 +6,16 @@ const accSlides = [
   ['/images/acc-3.webp', 'Achats enregistrés automatiquement à partir des documents importés'],
 ];
 
+const lpSlides = [
+  ['/images/leadpulse-1.webp', 'Tableau de bord LeadPulse MA : appels du jour, joignabilité, leads qualifiés et performance par agent'],
+  ['/images/leadpulse-2.webp', 'Poste agent LeadPulse MA : file d’appels, script dynamique, objections et qualification rapide'],
+  ['/images/leadpulse-3.webp', 'Assistant IA LeadPulse MA : résumé structuré, score du lead et e-mail de confirmation de RDV'],
+];
+
 const items = [
   ['/images/caisse-1.webp', 'Terminal de paiement FIPOSWEB Caisse sur un comptoir', 'FIPOSWEB Caisse', 'Créez vos tickets, encaissez vos ventes et suivez-les dans votre journal.', 'caisse', '/caisse', 'Ouvrir FIPOSWEB Caisse', true],
   ['/images/fin-hd.webp', 'Calculatrice et documents financiers', 'FIPOSWEB Comptabilité', 'Enregistrez vos écritures et suivez vos ventes, vos achats et votre solde dans le tableau de bord.', 'comptabilite', '/comptabilite', 'Ouvrir FIPOSWEB Comptabilité', true],
-  ['/images/gest-hd.webp', 'Poste de travail en entreprise', 'Solutions de gestion', 'Tableaux de bord et automatisation pour piloter votre activité au quotidien.', 'gestion', null, null, false],
+  ['/images/gest-hd.webp', 'Poste de travail en entreprise', 'LeadPulse MA', 'Prospection B2B pour les centres d’appels : import de prospects français, script d’appel, qualification IA et livraison des leads qualifiés.', 'leadpulse', '/leadpulse', 'Ouvrir LeadPulse MA', true],
 ];
 
 export default function Solutions() {
@@ -21,7 +27,7 @@ export default function Solutions() {
           Des outils pour <span className="accent">gérer votre activité.</span>
         </h2>
         <p className="lead">
-          Créez votre compte pour gérer vos ventes et votre comptabilité en ligne, ou découvrez nos solutions de gestion sur mesure.
+          Caisse, comptabilité et prospection B2B : trois logiciels en ligne, un seul compte pour piloter votre activité.
         </p>
       </div>
       <div className="grid">
@@ -32,7 +38,7 @@ export default function Solutions() {
             key={title}
             style={id ? { scrollMarginTop: '92px' } : undefined}
           >
-            {id === 'caisse' ? <Showcase /> : id === 'comptabilite' ? <Showcase slides={accSlides} label="Aperçus du logiciel FIPOSWEB Comptabilité" /> : (
+            {id === 'caisse' ? <Showcase /> : id === 'comptabilite' ? <Showcase slides={accSlides} label="Aperçus du logiciel FIPOSWEB Comptabilité" /> : id === 'leadpulse' ? <Showcase slides={lpSlides} label="Aperçus du logiciel LeadPulse MA" /> : (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img src={src} alt={alt} loading="lazy" />
             )}
@@ -41,10 +47,7 @@ export default function Solutions() {
               <h3>{title}</h3>
               <p>{text}</p>
               {href && (
-                <a
-                  className="btn product-link"
-                  href={href}
-                >
+                <a className="btn product-link" href={href}>
                   {label} <span aria-hidden="true">→</span>
                 </a>
               )}
