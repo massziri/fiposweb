@@ -27,7 +27,7 @@ export default function Header() {
       <div className="wrap bar">
         <a className="brand" href="/#accueil" aria-label="FIPOSWEB — Accueil">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/images/logo.svg" alt="" />
+          <img src="/images/euro-dore.jpg" alt="" />
           <span>
             <strong>
               FIPOS<span className="accent">WEB</span>
