@@ -295,3 +295,12 @@ box-shadow:0 40px 90px -40px #000,0 0 70px -25px #1d72b866,inset 0 1px 0 #ffffff
 .ocr-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.6rem;margin:.8rem 0;max-width:820px}
 .ocr-computed{font-weight:700}
 .ocr-raw pre{white-space:pre-wrap;font-size:.72rem;max-height:200px;overflow:auto;background:rgba(7,24,43,.65);border:1px solid #0d2a48;border-radius:10px;padding:.7rem}
+
+.acc-print-heading{display:none}.acc-piece-image{display:block;max-width:100%;max-height:85vh;object-fit:contain;margin:1rem 0}
+@media print{
+ body:has(.accounting-print){background:white!important;color:black!important}
+ body:has(.accounting-print) :is(header,footer,.acc-no-print),.accounting-print :is(nav,form,button,.pos-search){display:none!important}
+ body:has(.accounting-print) :is(main,.wrap,.section,.demo-panel,.pos,.demo-scroll,.demo-kpis,.demo-kpis div,.ticket-lines li){background:white!important;color:black!important;box-shadow:none!important;overflow:visible!important;max-height:none!important;width:auto!important}
+ .accounting-print *{color:black!important;text-shadow:none!important}
+ .acc-print-heading{display:block}.accounting-print thead{display:table-header-group}.accounting-print :is(li,tr){break-inside:avoid}.acc-piece-image{max-height:235mm}
+}
