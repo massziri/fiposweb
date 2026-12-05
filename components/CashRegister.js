@@ -12,7 +12,7 @@ const names={ouvert:'Ouvert',cuisine:'En cuisine',pret:'Prêt',standby:'En atten
 const category=p=>p.category||(['cafe','the','jus'].includes(p.id)?'Boissons':p.id==='dessert'?'Desserts':'Plats');
 const PAL=['linear-gradient(145deg,#22b2ff,#0b62c4)','linear-gradient(145deg,#22d98a,#0a7a55)','linear-gradient(145deg,#ffa32b,#d06208)','linear-gradient(145deg,#9b6bff,#5a2bd9)','linear-gradient(145deg,#ff4d75,#a3123a)','linear-gradient(145deg,#3fa0ff,#1d5fd0)'];
 export default function CashRegister(){
- const [d,D]=useState(null),[tab,T]=useState('Salle'),[table,A]=useState(1),[items,I]=useState({}),[cat,C]=useState('Tous'),[search,S]=useState(''),[payment,P]=useState('especes'),[busy,B]=useState(false),[msg,M]=useState(''),[cfg,CFG]=useState(null),[cash,K]=useState(''),[parts,PT]=useState(2);
+ const [d,D]=useState(null),[tab,T]=useState('Salle'),[table,A]=useState(1),[items,I]=useState({}),[cat,C]=useState('Tous'),[search,S]=useState(''),[payment,P]=useState('especes'),[busy,B]=useState(false),[msg,M]=useState(''),[cfg,CFG]=useState(null),[cash,K]=useState(''),[parts,PT]=useState(2),[splitMode,SM]=useState('parts');
  async function load(){const r=await fetch('/api/pos',{cache:'no-store'});if(r.status===401){window.location.replace('/caisse/login?next=%2Fcaisse');throw Error('Connexion requise.');}const j=await r.json();if(!r.ok)throw Error(j.error);D(j);return j;}
  useEffect(()=>{load().then(data=>{const t=data.tickets.find(t=>t.table===1&&['ouvert','standby'].includes(t.status));if(t)I(Object.fromEntries(t.lines.map(l=>[l._key,l.quantity])));}).catch(e=>M(e.message));},[]);
  useEffect(()=>{fetch('/api/settings',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j?.settings)CFG(j.settings);}).catch(()=>{});},[]);
@@ -54,6 +54,8 @@ export default function CashRegister(){
   M({add:'Complément transmis à la cuisine.',standby:'Ticket mis en attente. La table est libre, cliquez dessus pour le reprendre.',restore:'Ticket repris : articles restaurés dans le panier.',save:'Ticket enregistré.',send:'Ticket transmis à la cuisine.',ready:'Ticket marqué prêt.',pay:'Encaissement enregistré.',cancel:'Ticket annulé.'}[action]);
  }catch(e){M(e.message);}finally{B(false);}}
  const setQty=(id,delta)=>I(prev=>({...prev,[id]:Math.max(0,Math.min(99,(prev[id]||0)+delta))}));
+ const shares=()=>{const t=current?.cents||0,n=Math.max(2,parts),b=Math.floor(t/n);const a=Array(n).fill(b);a[n-1]=t-b*(n-1);return a;};
+ const sPaid=(i)=>{const sh=shares();return (current?.payments||[]).reduce((x,y)=>x+y.amount,0)>=sh.slice(0,i+1).reduce((a,b)=>a+b,0);};
  const journal=rows=>rows.length?<div className="demo-scroll"><table><thead><tr><th>Date</th><th>Table</th><th>Paiement</th><th>Total</th></tr></thead><tbody>{rows.map(x=><tr key={x._id}><td>{new Date(x.createdAt).toLocaleString('fr-MA',{timeZone:'Africa/Casablanca'})}</td><td>{x.table===0?'Comptoir':x.table}</td><td>{names[x.payment]||'Non renseigné'}</td><td>{money(x.cents)}</td></tr>)}</tbody></table></div>:<p className="px-empty">Aucun encaissement enregistré.</p>;
  const nav=['Salle','Caisse','Produits','Tickets','Cuisine','Stock','Rapports','Demandes','Réglages'];
  const shortcuts=(d?.catalogue||[]).filter(p=>['Boissons'].includes(category(p))).slice(0,4);
@@ -76,7 +78,14 @@ export default function CashRegister(){
   {(payment==='especes'&&give>0)&&<p className="px-sub">Rendu de monnaie : {money2(Math.max(0,change))}{change<0?' · manque '+money2(-change):''}</p>}
   <button type="button" className="px-primary" disabled={!remaining||busy||draftLines.length>0} onClick={()=>perform('pay')}>Encaisser {remaining?money2(remaining):''}</button>
   {locked&&draftLines.length>0&&<button type="button" className="px-ghost" disabled={busy} onClick={()=>perform('add')}>Envoyer le complément en cuisine</button>}
-  {remaining>0&&locked&&<div className="px-split"><label className="px-select">Partager l’addition<input className="px-field" inputMode="numeric" value={parts} onChange={e=>PT(Math.max(2,Math.min(20,Number(e.target.value)||2)))} aria-label="Nombre de parts"/></label><button type="button" className="px-ghost" disabled={busy} onClick={()=>perform('pay',table,{amount:Math.ceil(remaining/Math.max(2,parts))})}>Encaisser 1 part ({money2(Math.ceil(remaining/Math.max(2,parts)))})</button></div>}
+  {remaining>0&&locked&&<div className="px-splitbox">
+<div className="px-split-head"><h3>Partager l&rsquo;addition</h3><div className="px-seg"><button type="button" data-on={splitMode==='parts'} onClick={()=>SM('parts')}>Parts égales</button><button type="button" data-on={splitMode==='articles'} onClick={()=>SM('articles')}>Par article</button></div></div>
+{splitMode==='parts'&&<div><label className="px-select">Nombre de convives<input className="px-field" inputMode="numeric" value={parts} onChange={e=>PT(Math.max(2,Math.min(20,Number(e.target.value)||2)))} aria-label="Nombre de parts"/></label>
+<ul className="px-shares">{shares().map((sh,i)=><li key={i}><span>Part {i+1}{i+1===shares().length&&' (dernière)'}</span><b>{money2(sh)}</b><button type="button" className="px-ghost" disabled={busy||sPaid(i)} onClick={()=>perform('pay',table,{amount:sh})}>{sPaid(i)?'Réglée':'Encaisser'}</button></li>)}</ul>
+<p className="px-sub">{parts} parts qui couvrent exactement le total — le centime d’ajustement est mis sur la dernière part. Mode de paiement choisi ci-dessus pour chaque part.</p></div>}
+{splitMode==='articles'&&<ul className="px-shares">{sentLines.map(l=><li key={`it-${l._key}`}><span>{l.quantity} × {l.name}</span><b>{money2(l.quantity*l.unitCents)}</b><span className="px-peritem">{l.quantity>1&&<em>{l.quantity} convives possibles :</em>}{Array.from({length:l.quantity},(_,u)=><button key={u} type="button" className="px-chipbtn" disabled={busy} onClick={()=>perform('pay',table,{amount:l.unitCents})}>1 × {money2(l.unitCents)}</button>)}</span></li>)}</ul>}
+<p className="px-sub">Partagé {money2(paid)} · reste {money2(remaining)} · le solde suit automatiquement.</p>
+</div>}
   {!locked&&<div className="px-actions"><button type="button" className="px-ghost" disabled={!total||busy} onClick={()=>perform('save')}>Enregistrer</button><button type="button" className="px-ghost" disabled={!total||busy} onClick={()=>perform('send')}>Envoyer en cuisine</button>{current&&<button type="button" className="px-ghost" disabled={busy} onClick={()=>perform('standby')}>Mettre en attente</button>}{current&&<button type="button" className="px-ghost danger" disabled={busy} onClick={()=>{if(confirm('Annuler ce ticket ?'))perform('cancel');}}>Annuler</button>}</div>}
   {locked&&current.status!=='standby'&&<div className="px-actions"><button type="button" className="px-ghost" disabled={busy} onClick={()=>perform('standby')}>Mettre en attente</button>{current.status==='pret'&&<button type="button" className="px-ghost danger" disabled={busy} onClick={()=>{if(confirm('Annuler ce ticket ?'))perform('cancel');}}>Annuler</button>}</div>}
   {current?.status==='standby'&&<div className="px-actions"><button type="button" className="px-ghost" disabled={busy} onClick={()=>perform('restore')}>Reprendre la table</button><button type="button" className="px-ghost danger" disabled={busy} onClick={()=>{if(confirm('Annuler ce ticket ?'))perform('cancel');}}>Annuler</button></div>}
@@ -84,7 +93,7 @@ export default function CashRegister(){
  </aside>;
  return <div className="posx">
   <div className="px-bar">
-   <div className="px-brand"><span className="px-logo">€</span><div><strong>FIPOSWEB</strong><small>CAISSE</small></div></div>
+   <div className="px-brand"><svg className="px-logo" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><defs><linearGradient id="pxlg" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse"><stop stopColor="#65edff"/><stop offset="1" stopColor="#0796ec"/></linearGradient></defs><circle cx="20" cy="20" r="17.5" fill="none" stroke="url(#pxlg)" strokeWidth="3.4"/><text x="20" y="20.5" textAnchor="middle" dominantBaseline="central" fontSize="18" fontWeight="800" fill="#8adcff">&euro;</text></svg><div><strong>FIPOSWEB</strong><small>CAISSE</small></div></div>
    <div className="px-meta"><span className="px-pill">Service du jour</span><span className="px-pill">{label}</span></div>
    <button type="button" className="px-ghost" disabled={busy} onClick={async()=>{await fetch('/api/auth/logout',{method:'POST'});location.href='/caisse/login';}}>Se déconnecter</button>
   </div>
