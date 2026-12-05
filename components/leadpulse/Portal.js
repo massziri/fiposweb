@@ -16,7 +16,7 @@ export default function Portal({ data }) {
     <>
       <div className="lp-top">
         <div>
-          <h1>Portail client France</h1>
+          <h1>Portail client</h1>
           <p>Vue livrable : uniquement les leads qualifiés de la campagne sélectionnée, prête à transmettre au client final.</p>
         </div>
         <div className="lp-top-actions">
@@ -77,7 +77,7 @@ export default function Portal({ data }) {
           <p className="lp-help">
             Seuls les prospects au statut « RDV pris (qualifié) » figurent ici : le contact a été joint, le besoin a été exprimé et un rendez-vous a été accepté.
             Les prospects « à rappeler », « barrage secrétaire » ou « pas intéressé » restent dans la base opérationnelle mais ne sont pas livrés au client, conformément à l’engagement de livraison.
-            L’export CSV utilise le point-virgule (compatible Excel français) et l’encodage UTF-8 avec BOM.
+            L’export CSV utilise le point-virgule (compatible Excel) et l’encodage UTF-8 avec BOM.
           </p>
         </div>
       </section>

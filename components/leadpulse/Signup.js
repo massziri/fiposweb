@@ -39,7 +39,7 @@ export default function Signup() {
           <span className="lp-logo" aria-hidden="true">LP</span>
           <span>
             <strong>LeadPulse <i>MA</i></strong>
-            <small>Prospection B2B France · centre d’appels</small>
+            <small>Prospection B2B Maroc · centre d’appels</small>
           </span>
         </div>
         <h1>Créer le compte administrateur</h1>
@@ -69,7 +69,7 @@ export default function Signup() {
       <div className="lp-auth-side">
         <h2>Bienvenue dans LeadPulse MA.</h2>
         <ul>
-          <li>Import de fichiers prospects (SIRET, décideur, téléphone, ville, secteur).</li>
+          <li>Import de fichiers prospects (ICE, décideur, téléphone, ville, secteur).</li>
           <li>File d’appels du jour, script d’appel modifiable et gestion des objections.</li>
           <li>Résumé d’appel et score Chaud / Tiède / Froid générés automatiquement.</li>
           <li>Export CSV et rapport imprimable par campagne client.</li>

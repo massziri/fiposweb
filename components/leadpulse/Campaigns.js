@@ -4,9 +4,9 @@ import { useMemo, useRef, useState } from 'react';
 
 
 
-const TEMPLATE = `Entreprise;SIRET;Contact;Poste;Telephone;Email;Ville;Secteur
-Toitures Martin;81245678900021;Julien Martin;Gérant;+33 4 78 12 44 90;j.martin@toituresmartin.fr;Lyon;BTP
-Cabinet Delvaux;82398765400017;Sophie Delvaux;Expert-comptable;+33 5 56 33 21 08;s.delvaux@delvaux.fr;Bordeaux;Expertise comptable`;
+const TEMPLATE = `Entreprise;ICE;Contact;Poste;Telephone;Email;Ville;Secteur
+Restaurant Dar Salam;002456789000021;Karim Salam;Gérant;+212 6 61 22 33 44;contact@darsalam.ma;Casablanca;Restaurant
+Café Atlas;001987654000017;Nadia Bennis;Directrice;+212 5 37 12 34 56;n.bennis@cafeatlas.ma;Rabat;Café`;
 
 /* CSV tolérant : séparateur ; ou , ; en-têtes accentués acceptés. */
 function parseCsv(text) {
@@ -31,7 +31,7 @@ function parseCsv(text) {
   const header = split(lines[0]).map((h) => h.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]/g, ''));
   const alias = {
     company: ['entreprise', 'societe', 'raisonsociale', 'company', 'nom'],
-    siret: ['siret', 'siren', 'idetablissement'],
+    siret: ['siret', 'siren', 'ice', 'identifiant', 'idetablissement'],
     contact: ['contact', 'nomducontact', 'decideur', 'prenomnom', 'nomprenom'],
     position: ['poste', 'fonction', 'position', 'titre'],
     phone: ['telephone', 'tel', 'phone', 'mobile', 'numero'],
@@ -66,6 +66,8 @@ export default function Campaigns({ data, post }) {
   const [paste, setPaste] = useState('');
   const agentList = data.agents || [];
   const defaultAgent = agentList[0]?.id || '';
+  const [assign, setAssign] = useState({ campaignId: '', agentId: '' });
+  const activeAgent = (campaignId) => (assign.campaignId === campaignId ? assign.agentId : defaultAgent);
   const fileRef = useRef(null);
 
   const byCampaign = useMemo(() => {
@@ -110,7 +112,7 @@ export default function Campaigns({ data, post }) {
     setBusy(false);
   }
 
-  async function doAssign(id) {
+  async function doAssign(id) { const campaignId = id; (void campaignId);
     const ids = (byCampaign[id] || []).filter((p) => p.stage === 'nouveau').map((p) => p.id);
     if (!ids.length) { setErr('Aucun prospect « à appeler » à assigner dans cette campagne.'); return; }
     setBusy(true); setErr(''); setMsg('');
@@ -126,7 +128,7 @@ export default function Campaigns({ data, post }) {
       <div className="lp-top">
         <div>
           <h1>Campagnes & import de prospects</h1>
-          <p>Une campagne par client français : import CSV, répartition entre agents, suivi de l’objectif de leads qualifiés.</p>
+          <p>Une campagne par client (restaurant, café, hôtel…) : import CSV, répartition entre agents, suivi de l’objectif de leads qualifiés.</p>
         </div>
         <div className="lp-top-actions">
           <button className="lp-btn lp-btn-primary" type="button" onClick={() => setOpen(true)}>+ Nouvelle campagne</button>
@@ -172,7 +174,7 @@ export default function Campaigns({ data, post }) {
                 </div>
                 <div className="lp-inline">
                   <span className="lp-muted">Assigner les prospects non appelés à :</span>
-                  <select className="lp-select-sm" value={assign.campaignId === c.id ? assign.agentId : defaultAgent} onChange={(e) => setAssign({ campaignId: c.id, agentId: e.target.value })}>
+                  <select className="lp-select-sm" value={activeAgent(c.id)} onChange={(e) => setAssign({ campaignId: c.id, agentId: e.target.value })}>
                     {agentList.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
                   </select>
                   <button className="lp-btn lp-btn-sm" type="button" onClick={() => doAssign(c.id)} disabled={busy}>Assigner</button>
@@ -190,12 +192,12 @@ export default function Campaigns({ data, post }) {
           <div className="lp-modal-card">
             <button className="lp-btn lp-btn-sm lp-modal-close" type="button" onClick={() => setOpen(false)}>Fermer</button>
             <h3>Nouvelle campagne client</h3>
-            <p className="lp-help">Exemple : « Campagne Rénovation Énergétique France » ou « Campagne Logiciel RH B2B ».</p>
+            <p className="lp-help">Exemples : « Campagne Restaurants Casablanca », « Campagne Cafés Rabat », « Campagne Hôtels Marrakech ».</p>
             <form className="lp-form" onSubmit={create} style={{ marginTop: '.9rem' }}>
               <label>Nom de la campagne<input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required minLength={3} /></label>
-              <label>Client final (France)<input value={form.client} onChange={(e) => setForm({ ...form, client: e.target.value })} required /></label>
+              <label>Client final<input value={form.client} onChange={(e) => setForm({ ...form, client: e.target.value })} required /></label>
               <label>E-mail du client<input type="email" value={form.clientEmail} onChange={(e) => setForm({ ...form, clientEmail: e.target.value })} /></label>
-              <label>Secteur<input value={form.sector} onChange={(e) => setForm({ ...form, sector: e.target.value })} placeholder="Rénovation énergétique" /></label>
+              <label>Secteur<input value={form.sector} onChange={(e) => setForm({ ...form, sector: e.target.value })} placeholder="Restaurants, cafés, riads…" /></label>
               <label>Angle d’accroche (utilisé dans le script)<input value={form.angle} onChange={(e) => setForm({ ...form, angle: e.target.value })} placeholder="les aides 2026 pour l’isolation" /></label>
               <label>Objectif de leads qualifiés<input type="number" min="1" max="5000" value={form.goal} onChange={(e) => setForm({ ...form, goal: e.target.value })} /></label>
               <button className="lp-btn lp-btn-primary" type="submit" disabled={busy}>{busy ? 'Création…' : 'Créer la campagne'}</button>
@@ -216,7 +218,7 @@ export default function Campaigns({ data, post }) {
                 const blob = new Blob([TEMPLATE], { type: 'text/csv;charset=utf-8' });
                 const a = document.createElement('a');
                 a.href = URL.createObjectURL(blob);
-                a.download = 'modele-prospects-leadpulse.csv';
+                a.download = 'modele-prospects-maroc.csv';
                 a.click();
                 URL.revokeObjectURL(a.href);
               }}>Télécharger le modèle CSV</button>
@@ -229,7 +231,7 @@ export default function Campaigns({ data, post }) {
                 <p className="lp-ok">{preview.length} ligne(s) prête(s) à importer.</p>
                 <div className="lp-scroll" style={{ maxHeight: 220, marginTop: '.5rem' }}>
                   <table className="lp-table">
-                    <thead><tr><th>Entreprise</th><th>SIRET</th><th>Contact</th><th>Téléphone</th><th>Ville</th></tr></thead>
+                    <thead><tr><th>Entreprise</th><th>ICE / SIRET</th><th>Contact</th><th>Téléphone</th><th>Ville</th></tr></thead>
                     <tbody>{preview.slice(0, 12).map((r, i) => (
                       <tr key={i}><td>{r.company}</td><td className="lp-mono">{r.siret}</td><td>{r.contact}</td><td className="lp-mono">{r.phone}</td><td>{r.city}</td></tr>
                     ))}</tbody>

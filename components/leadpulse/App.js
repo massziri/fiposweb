@@ -83,7 +83,7 @@ export default function App({ user }) {
             <span className="lp-logo" aria-hidden="true">LP</span>
             <span>
               <strong>LeadPulse <i>MA</i></strong>
-              <small>Prospection B2B France</small>
+              <small>Prospection B2B Maroc</small>
             </span>
           </div>
           <nav className="lp-nav" aria-label="Navigation LeadPulse">
@@ -118,6 +118,7 @@ export default function App({ user }) {
         </aside>
 
         <main className="lp-main">
+          <ErrorBoundary>
           {error && <p className="lp-error" role="alert" style={{ marginBottom: '.8rem' }}>{error}</p>}
           {loading && !data && <p className="lp-muted">Chargement des données de prospection…</p>}
           {data && (
@@ -131,6 +132,7 @@ export default function App({ user }) {
               {tab === 'accounts' && <Accounts me={user} />}
             </>
           )}
+          </ErrorBoundary>
         </main>
       </div>
     </div>

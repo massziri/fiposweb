@@ -82,7 +82,7 @@ export default function Dashboard({ data }) {
       <div className="lp-top">
         <div>
           <h1>Tableau de bord manager</h1>
-          <p>Vue consolidée des campagnes clients France — {kpi.prospects} prospects suivis.</p>
+          <p>Vue consolidée des campagnes clients Maroc — {kpi.prospects} prospects suivis.</p>
         </div>
         <div className="lp-top-actions">
           <select className="lp-select-sm" value={campaign} onChange={(e) => setCampaign(e.target.value)} aria-label="Filtrer par campagne">
@@ -170,7 +170,7 @@ export default function Dashboard({ data }) {
         <div className="lp-panel-body" style={{ padding: 0 }}>
           <div className="lp-scroll">
             <table className="lp-table">
-              <thead><tr><th>Campagne</th><th>Client France</th><th>Prospects</th><th>Qualifiés</th><th>Objectif</th><th>Avancement</th><th>Statut</th></tr></thead>
+              <thead><tr><th>Campagne</th><th>Client</th><th>Prospects</th><th>Qualifiés</th><th>Objectif</th><th>Avancement</th><th>Statut</th></tr></thead>
               <tbody>
                 {data.campaigns.map((c) => {
                   const own = data.prospects.filter((p) => p.campaignId === c.id);
