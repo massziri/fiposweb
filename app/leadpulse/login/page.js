@@ -1,17 +1,19 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { AGENTS, currentUser, publicAgent } from '../../../lib/leadpulse/auth';
+import { currentUser } from '../../../lib/leadpulse/auth';
+import { countUsers } from '../../../lib/leadpulse/users';
 import Login from '../../../components/leadpulse/Login';
+import Signup from '../../../components/leadpulse/Signup';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Connexion — LeadPulse MA' };
 
 export default async function Page() {
   if (currentUser(await cookies())) redirect('/leadpulse');
-  const demo = AGENTS.map((a) => ({ ...publicAgent(a), password: a.password }));
+  const total = await countUsers().catch(() => -1);
   return (
     <main className="lp-root">
-      <Login demo={demo} />
+      {total === 0 ? <Signup /> : <Login />}
     </main>
   );
 }

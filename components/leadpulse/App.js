@@ -1,11 +1,13 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Dashboard from './Dashboard';
 import Campaigns from './Campaigns';
 import Desk from './Desk';
 import AiLab from './AiLab';
 import Portal from './Portal';
+import Accounts from './Accounts';
+import ScriptEditor from './ScriptEditor';
 
 const NAV = [
   ['dashboard', '◧', 'Tableau de bord'],
@@ -16,7 +18,8 @@ const NAV = [
 ];
 
 export default function App({ user }) {
-  const [tab, setTab] = useState(user.role === 'agent' ? 'desk' : 'dashboard');
+  const isManager = user.role === 'admin' || user.role === 'gerant';
+  const [tab, setTab] = useState(isManager ? 'dashboard' : 'desk');
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -67,11 +70,10 @@ export default function App({ user }) {
     window.location.href = '/leadpulse/login';
   }
 
-  const stats = useMemo(() => {
-    if (!data) return null;
-    const qual = data.prospects.filter((p) => p.stage === 'qualifie').length;
-    return { total: data.prospects.length, qual };
-  }, [data]);
+  const stats = data ? {
+    total: data.prospects.length,
+    qual: data.prospects.filter((p) => p.stage === 'qualifie').length,
+  } : null;
 
   return (
     <div className="lp-root">
@@ -85,18 +87,30 @@ export default function App({ user }) {
             </span>
           </div>
           <nav className="lp-nav" aria-label="Navigation LeadPulse">
-            {NAV.filter(([id]) => user.role === 'manager' || ['desk', 'ai'].includes(id)).map(([id, ico, label]) => (
+            {NAV.filter(([id]) => isManager || ['desk', 'ai'].includes(id)).map(([id, ico, label]) => (
               <button key={id} type="button" className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>
                 <span className="ico" aria-hidden="true">{ico}</span>
                 {label}
               </button>
             ))}
+            {isManager && (
+              <>
+                <button type="button" className={tab === 'script' ? 'on' : ''} onClick={() => setTab('script')}>
+                  <span className="ico" aria-hidden="true">✎</span>
+                  Script d’appel
+                </button>
+                <button type="button" className={tab === 'accounts' ? 'on' : ''} onClick={() => setTab('accounts')}>
+                  <span className="ico" aria-hidden="true">👥</span>
+                  Comptes
+                </button>
+              </>
+            )}
           </nav>
           <div className="lp-side-foot">
             <a className="lp-btn lp-btn-sm" href="/" style={{ display: 'block', textAlign: 'center', textDecoration: 'none' }}>← Site FIPOSWEB</a>
             <div className="who">
               <b>{user.name}</b>
-              {user.role === 'manager' ? 'Manager / Admin' : 'Téléprospecteur'}
+              {user.role === 'admin' ? 'Admin' : user.role === 'gerant' ? 'Gérant' : 'Téléprospecteur'}
               {stats && <span> · {stats.qual} leads qualifiés / {stats.total}</span>}
             </div>
             <button type="button" className="lp-btn lp-btn-sm" onClick={logout}>Se déconnecter</button>
@@ -113,6 +127,8 @@ export default function App({ user }) {
               {tab === 'desk' && <Desk data={data} post={post} user={user} />}
               {tab === 'ai' && <AiLab data={data} post={post} />}
               {tab === 'portal' && <Portal data={data} />}
+              {tab === 'script' && <ScriptEditor />}
+              {tab === 'accounts' && <Accounts me={user} />}
             </>
           )}
         </main>

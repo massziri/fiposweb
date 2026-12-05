@@ -87,3 +87,12 @@
   .lp-auth { grid-template-columns: 1fr; padding: 2rem 1rem; gap: 1.5rem; }
   .lp-auth-side h2 { font-size: 23px; }
 }
+
+/* Le layout racine FIPOSWEB applique un fond sombre au <body> : on le neutralise
+   sur les pages LeadPulse et on empêche tout débordement horizontal. */
+html, body { margin: 0; padding: 0; background: #f5f7fb !important; }
+.lp-root { width: 100%; max-width: 100vw; overflow-x: hidden; }
+.lp-shell > *, .lp-main > * { min-width: 0; }
+.lp-main { overflow-x: hidden; max-width: 100%; }
+.lp-kpis, .lp-grid-2, .lp-grid-3, .lp-desk, .lp-kanban { max-width: 100%; }
+.lp-table { min-width: 0; }

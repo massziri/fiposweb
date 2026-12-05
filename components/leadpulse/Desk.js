@@ -2,14 +2,6 @@
 
 import { useEffect, useMemo, useState } from 'react';
 
-const OBJECTIONS = [
-  ['« Envoyez-moi un mail »', 'Bien sûr, je vous prépare une synthèse d’une page. Pour qu’elle soit utile : sur quoi voulez-vous que je concentre le comparatif — le délai de mise en œuvre ou le budget annuel ? Je vous l’envoie avant 17 h et je vous rappelle jeudi à 10 h pour en parler 5 minutes.'],
-  ['« Je n’ai pas le temps »', 'Je suis bref : deux questions et je vous laisse. Est-ce que le process actuel vous fait perdre du temps sur la relance des devis ? … Dans ce cas, 12 minutes suffisent pour voir si ça vaut le coup. Mardi 9 h 30 ou mercredi 14 h ?'],
-  ['« On a déjà un prestataire »', 'C’est bon signe : vous avez déjà un cadre. La plupart de nos clients étaient dans ce cas. L’idée n’est pas de remplacer, mais de comparer sur un point : le coût réel par dossier traité. Puis-je vous envoyer ce calcul, sans engagement ?'],
-  ['« Rappelez plus tard »', 'Avec plaisir. Pour ne pas vous déranger deux fois : plutôt après vos vacances ou dès la reprise budgétaire ? Je note le créneau et je vous envoie une invitation d’agenda, comme ça vous le voyez dans votre planning.'],
-  ['« C’est trop cher »', 'Le budget est un vrai sujet, donc parlons retour : nos clients constatent en moyenne 18 % de temps administratif en moins. Si je vous montre le calcul sur votre volume, vous pourrez juger du rapport coût/bénéfice, sans engagement.'],
-  ['« Ce n’est pas moi qui décide »', 'Merci de me le dire. Qui porte le sujet en interne ? Si vous me donnez son nom et son rôle, je prépare une note de deux lignes pour lui, et je vous mets en copie — vous gardez la main sur le dossier.'],
-];
 
 const LABEL = { qualifie: 'RDV pris', a_rappeler: 'À rappeler', barrage: 'Barrage', perdu: 'Pas intéressé', faux: 'Faux numéro', nouveau: 'À appeler' };
 
@@ -28,6 +20,14 @@ export default function Desk({ data, post, user }) {
   const [busy, setBusy] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [running, setRunning] = useState(false);
+
+  const [script, setScript] = useState(null);
+  useEffect(() => {
+    fetch('/api/leadpulse/script', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((d) => { if (d?.ok) setScript(d.script); })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (!selected && queue.length) setSelected(queue[0].id);
@@ -134,38 +134,25 @@ export default function Desk({ data, post, user }) {
           <div className="lp-tab-body">
             {tab === 'script' && (
               <>
-                <div>
-                  <h3 style={{ fontSize: 13, color: '#42526b', marginBottom: '.35rem' }}>1 · Ouverture</h3>
-                  <ul className="lp-script">
-                    <li>{fill('Bonjour {contact}, Karim El Amrani de LeadPulse, je vous appelle pour {company}. Vous avez deux minutes ?')}</li>
-                    <li>{fill('Je vous appelle parce que nous accompagnons des sociétés comme la vôtre sur {angle}. C’est un sujet chez vous en ce moment ?')}</li>
-                  </ul>
-                </div>
-                <div>
-                  <h3 style={{ fontSize: 13, color: '#42526b', marginBottom: '.35rem' }}>2 · Découverte</h3>
-                  <ul className="lp-script">
-                    <li>Comment traitez-vous ce sujet aujourd’hui, concrètement ?</li>
-                    <li>Combien de dossiers par mois cela représente-t-il ?</li>
-                    <li>Qu’est-ce qui vous coûte le plus de temps dans le process actuel ?</li>
-                    <li>Qu’est-ce qui vous ferait dire, dans six mois, que le sujet est réglé ?</li>
-                  </ul>
-                </div>
-                <div>
-                  <h3 style={{ fontSize: 13, color: '#42526b', marginBottom: '.35rem' }}>3 · Closing</h3>
-                  <ul className="lp-script">
-                    <li>Si je vous propose un créneau de 30 minutes avec un expert, mardi 9 h 30 ou mercredi 14 h ?</li>
-                    <li>Je vous envoie l’invitation avec l’ordre du jour. Vous confirmez à réception ?</li>
-                  </ul>
-                </div>
+                {(script ? [['1 · Ouverture', script.ouverture], ['2 · Découverte', script.decouverte], ['3 · Closing', script.closing]] : []).map(([title, lines]) => (
+                  <div key={title}>
+                    <h3 style={{ fontSize: 13, color: '#42526b', marginBottom: '.35rem' }}>{title}</h3>
+                    <ul className="lp-script">
+                      {(lines || []).map((line, i) => <li key={i}>{fill(line)}</li>)}
+                    </ul>
+                  </div>
+                ))}
+                {!script && <p className="lp-muted">Chargement du script…</p>}
               </>
             )}
 
             {tab === 'objections' && (
               <div className="lp-objections">
-                {OBJECTIONS.map(([q, a]) => (
-                  <details key={q}>
-                    <summary>{q}</summary>
-                    <p>{a}</p>
+                {!(script?.objections || []).length && <p className="lp-muted">Aucune objection configurée. Le gérant peut les définir dans « Script d’appel ».</p>}
+                {(script?.objections || []).map((o, i) => (
+                  <details key={i}>
+                    <summary>{o.q}</summary>
+                    <p>{o.a}</p>
                   </details>
                 ))}
               </div>

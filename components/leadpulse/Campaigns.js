@@ -2,9 +2,7 @@
 
 import { useMemo, useRef, useState } from 'react';
 
-const AGENTS = [
-  ['lp-u-1', 'Karim El Amrani'], ['lp-u-2', 'Salma Benali'], ['lp-u-3', 'Youssef Chraibi'], ['lp-u-4', 'Imane Tazi'],
-];
+
 
 const TEMPLATE = `Entreprise;SIRET;Contact;Poste;Telephone;Email;Ville;Secteur
 Toitures Martin;81245678900021;Julien Martin;Gérant;+33 4 78 12 44 90;j.martin@toituresmartin.fr;Lyon;BTP
@@ -59,14 +57,15 @@ function parseCsv(text) {
 
 export default function Campaigns({ data, post }) {
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ name: '', client: '', clientEmail: '', sector: '', angle: '', goal: 120, agents: ['lp-u-2'] });
+  const [form, setForm] = useState({ name: '', client: '', clientEmail: '', sector: '', angle: '', goal: 120, agents: [] });
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const [importFor, setImportFor] = useState(null);
   const [preview, setPreview] = useState(null);
   const [paste, setPaste] = useState('');
-  const [assign, setAssign] = useState({ campaignId: '', agentId: 'lp-u-2' });
+  const agentList = data.agents || [];
+  const defaultAgent = agentList[0]?.id || '';
   const fileRef = useRef(null);
 
   const byCampaign = useMemo(() => {
@@ -82,7 +81,7 @@ export default function Campaigns({ data, post }) {
       await post({ action: 'campaign.create', ...form, goal: Number(form.goal) });
       setMsg('Campagne créée.');
       setOpen(false);
-      setForm({ name: '', client: '', clientEmail: '', sector: '', angle: '', goal: 120, agents: ['lp-u-2'] });
+      setForm({ name: '', client: '', clientEmail: '', sector: '', angle: '', goal: 120, agents: [] });
     } catch (e2) { setErr(e2.message); }
     setBusy(false);
   }
@@ -116,8 +115,8 @@ export default function Campaigns({ data, post }) {
     if (!ids.length) { setErr('Aucun prospect « à appeler » à assigner dans cette campagne.'); return; }
     setBusy(true); setErr(''); setMsg('');
     try {
-      await post({ action: 'prospect.assign', ids, agentId: assign.agentId || 'lp-u-2' });
-      setMsg(`${ids.length} prospect(s) assigné(s) à ${AGENTS.find(([a]) => a === (assign.agentId || 'lp-u-2'))?.[1]}.`);
+      await post({ action: 'prospect.assign', ids, agentId: assign.agentId || defaultAgent });
+      setMsg(`${ids.length} prospect(s) assigné(s) à ${(agentList.find((a) => a.id === (assign.agentId || defaultAgent)) || {}).name || 'l’agent'}.`);
     } catch (e2) { setErr(e2.message); }
     setBusy(false);
   }
@@ -173,8 +172,8 @@ export default function Campaigns({ data, post }) {
                 </div>
                 <div className="lp-inline">
                   <span className="lp-muted">Assigner les prospects non appelés à :</span>
-                  <select className="lp-select-sm" value={assign.campaignId === c.id ? assign.agentId : 'lp-u-2'} onChange={(e) => setAssign({ campaignId: c.id, agentId: e.target.value })}>
-                    {AGENTS.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+                  <select className="lp-select-sm" value={assign.campaignId === c.id ? assign.agentId : defaultAgent} onChange={(e) => setAssign({ campaignId: c.id, agentId: e.target.value })}>
+                    {agentList.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
                   </select>
                   <button className="lp-btn lp-btn-sm" type="button" onClick={() => doAssign(c.id)} disabled={busy}>Assigner</button>
                   <a className="lp-btn lp-btn-sm" href={`/api/leadpulse/export?campaign=${c.id}&scope=qualifie`}>Export CSV des qualifiés</a>

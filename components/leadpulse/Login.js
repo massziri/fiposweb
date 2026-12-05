@@ -2,9 +2,9 @@
 
 import { useState } from 'react';
 
-export default function Login({ demo }) {
-  const [email, setEmail] = useState('karim.elamrani@leadpulse.ma');
-  const [password, setPassword] = useState('Manager2026!');
+export default function Login() {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -31,12 +31,6 @@ export default function Login({ demo }) {
     setBusy(false);
   }
 
-  function fill(account) {
-    setEmail(account.email);
-    setPassword(account.password);
-    setError('');
-  }
-
   return (
     <div className="lp-auth">
       <div className="lp-auth-card">
@@ -48,7 +42,7 @@ export default function Login({ demo }) {
           </span>
         </div>
         <h1>Connexion à l’espace de prospection</h1>
-        <p className="lp-muted">Manager ou téléprospecteur : un seul accès, des droits différents.</p>
+        <p className="lp-muted">Admin, gérant ou téléprospecteur : un seul accès, des droits différents.</p>
         <form onSubmit={submit} className="lp-form">
           <label>
             Adresse e-mail
@@ -63,27 +57,19 @@ export default function Login({ demo }) {
             {busy ? 'Connexion…' : 'Se connecter'}
           </button>
         </form>
-        <div className="lp-demo">
-          <p>Comptes de démonstration — cliquez pour préremplir :</p>
-          <div>
-            {(demo || []).map((a) => (
-              <button type="button" key={a.email} onClick={() => fill(a)} className="lp-chip">
-                <b>{a.role === 'manager' ? 'Manager' : 'Agent'}</b> {a.name}
-                <span>{a.email} · {a.password}</span>
-              </button>
-            ))}
-          </div>
-        </div>
+        <p className="lp-help" style={{ marginTop: '1.1rem' }}>
+          Aucun compte n’est créé par défaut. La première inscription devient Admin, puis c’est lui qui crée les comptes
+          gérants et agents depuis l’onglet « Comptes ».
+        </p>
       </div>
       <div className="lp-auth-side">
         <h2>Des leads qualifiés, livrés propres à vos clients français.</h2>
         <ul>
           <li>Import de fichiers prospects (SIRET, décideur, téléphone, ville, secteur).</li>
-          <li>File d’appels du jour, script dynamique et gestion des objections.</li>
+          <li>File d’appels du jour, script d’appel modifiable et gestion des objections.</li>
           <li>Résumé d’appel et score Chaud / Tiède / Froid générés automatiquement.</li>
           <li>Export CSV et rapport imprimable par campagne client.</li>
         </ul>
-        <p className="lp-stats"><b>34</b> campagnes actives <b>90</b> prospects/jour <b>+27 %</b> de RDV</p>
       </div>
     </div>
   );
