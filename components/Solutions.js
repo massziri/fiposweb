@@ -1,5 +1,11 @@
 import Showcase from './Showcase';
 
+const accSlides = [
+  ['/images/acc-1.webp', 'Tableau de bord FIPOSWEB Comptabilité : factures, achats et créances'],
+  ['/images/acc-2.webp', 'Import photo : une facture scannée est lue automatiquement (OCR) et préremplit les champs'],
+  ['/images/acc-3.webp', 'Achats enregistrés automatiquement à partir des documents importés'],
+];
+
 const items = [
   ['/images/caisse-1.webp', 'Terminal de paiement FIPOSWEB Caisse sur un comptoir', 'FIPOSWEB Caisse', 'Créez vos tickets, encaissez vos ventes et suivez-les dans votre journal.', 'caisse', '/caisse', 'Ouvrir FIPOSWEB Caisse', true],
   ['/images/fin-hd.webp', 'Calculatrice et documents financiers', 'FIPOSWEB Comptabilité', 'Enregistrez vos écritures et suivez vos ventes, vos achats et votre solde dans le tableau de bord.', 'comptabilite', '/comptabilite', 'Ouvrir FIPOSWEB Comptabilité', true],
@@ -26,7 +32,7 @@ export default function Solutions() {
             key={title}
             style={id ? { scrollMarginTop: '92px' } : undefined}
           >
-            {id === 'caisse' ? <Showcase /> : (
+            {id === 'caisse' ? <Showcase /> : id === 'comptabilite' ? <Showcase slides={accSlides} label="Aperçus du logiciel FIPOSWEB Comptabilité" /> : (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img src={src} alt={alt} loading="lazy" />
             )}

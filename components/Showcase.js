@@ -2,13 +2,13 @@
 
 import { useEffect, useState } from 'react';
 
-const slides = [
+const defaultSlides = [
   ['/images/caisse-1.webp', 'Terminal de paiement FIPOSWEB Caisse sur un comptoir'],
   ['/images/caisse-2.webp', 'Interface FIPOSWEB Caisse : plan de salle, menu et ticket en cours'],
   ['/images/caisse-3.webp', 'Écran de caisse et écran cuisine reliés pour suivre les commandes'],
 ];
 
-export default function Showcase() {
+export default function Showcase({ slides = defaultSlides, label = 'Aperçus du logiciel FIPOSWEB Caisse' }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
 
@@ -28,7 +28,7 @@ export default function Showcase() {
       onBlur={() => setPaused(false)}
       role="region"
       aria-roledescription="carrousel"
-      aria-label="Aperçus du logiciel FIPOSWEB Caisse"
+      aria-label={label}
     >
       {slides.map(([src, alt], n) => (
         /* eslint-disable-next-line @next/next/no-img-element */
