@@ -21,14 +21,14 @@ export default function ImportPhoto({clients,year,onSaved}){
   if(!img)return;SB(true);EE('');ME('');F(null);RAW('');SP('Chargement du moteur de lecture (OCR)…');
   try{
    const {createWorker}=await import('tesseract.js');
-   const w=await createWorker('fra+eng',1,{workerPath:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',corePath:'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1',langPath:'https://tessdata.projectnaptha.com/4.0.0',logger:m=>{if(m.status==='recognizing text')SP(`Lecture du document : ${Math.round(m.progress*100)} %`);}});
+   const w=await createWorker('fra+eng',1,{workerPath:'/ocr-v5/worker.min.js',corePath:'/ocr-v5',langPath:'/ocr-v5',workerBlobURL:false,logger:m=>{if(m.status==='recognizing text')SP(`Lecture du document : ${Math.round(m.progress*100)} %`);}});
    const {data}=await w.recognize(img);await w.terminate();
    const {parseReceipt}=await import('../lib/ocrParse');
    const p=parseReceipt(data.text);RAW(data.text);
    const kind=p.kind==='bank'||p.kind==='avoir'?'journal':p.kind;
    F({kind,journalCode:p.kind==='bank'?'BQ':'OD',label:(p.supplier||'Document importé').slice(0,120),clientName:p.clientName||p.supplier||'',reference:p.invoiceNumber||'',date:(p.date&&p.date.startsWith(String(year))?p.date:`${year}-01-01`).slice(0,10),net:p.netCents||0,rate:p.rate??20,total:p.totalCents||0,debit:p.kind==='avoir'?'7111':'5141',credit:'4111'});
    SP('Analyse terminée — vérifiez les champs avant d’enregistrer.');
-  }catch(e){EE('L’analyse a échoué : '+(e?.message||'erreur inconnue'));}finally{SB(false);}}
+  }catch(e){SP('');EE('L’analyse du document a échoué. Réessayez avec une image nette.');}finally{SB(false);}}
  async function post(body){const r=await fetch('/api/accounting',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw Error(j.error);return j;}
  async function save(){
   if(!f)return;SB(true);EE('');ME('');
