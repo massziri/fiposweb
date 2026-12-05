@@ -28,7 +28,7 @@ export async function POST(req) {
   const bcrypt = (await import('bcryptjs')).default;
   if (!hash || !(await bcrypt.compare(password, hash))) return bad('E-mail ou mot de passe incorrect.', 401);
   const app = data?.app === "comptabilite" ? "comptabilite" : "caisse";
-  const own = role === "kitchen" ? "caisse" : product === "comptabilite" ? "comptabilite" : "caisse";
+  const own = role === "kitchen" ? "caisse" : product === "comptabilite" ? "comptabilite" : product === "both" ? app : "caisse";
   if (own !== app) {
     return bad(own === "comptabilite"
       ? "Ce compte est un compte Comptabilité. Connectez-vous depuis /comptabilite/login."
