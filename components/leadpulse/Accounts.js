@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import PasswordInput from '../PasswordInput';
 
 const ROLE_LABEL = { admin: 'Admin', gerant: 'Gérant', agent: 'Agent téléprospecteur' };
 const ROLE_HELP = {
@@ -131,7 +132,7 @@ export default function Accounts({ me }) {
             <form className="lp-form" onSubmit={create} style={{ marginTop: '.8rem' }}>
               <label>Nom complet<input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required minLength={2} /></label>
               <label>Adresse e-mail (identifiant)<input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required /></label>
-              <label>Mot de passe (10 caractères minimum)<input type="text" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required minLength={10} /></label>
+              <label>Mot de passe (10 caractères minimum)<PasswordInput value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} autoComplete="new-password" required minLength={10} /></label>
               <label>Rôle
                 <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>
                   <option value="agent">Agent téléprospecteur</option>
@@ -155,7 +156,7 @@ export default function Accounts({ me }) {
               className="lp-form" style={{ marginTop: '.8rem' }}
               onSubmit={async (e) => { e.preventDefault(); if (await post({ action: 'user.update', userId: pwdFor, password: pwd })) setPwdFor(null); }}
             >
-              <label>Mot de passe (10 caractères minimum)<input type="text" value={pwd} onChange={(e) => setPwd(e.target.value)} required minLength={10} /></label>
+              <label>Mot de passe (10 caractères minimum)<PasswordInput value={pwd} onChange={(e) => setPwd(e.target.value)} autoComplete="new-password" required minLength={10} /></label>
               <button className="lp-btn lp-btn-primary" type="submit" disabled={busy}>{busy ? 'Enregistrement…' : 'Définir'}</button>
             </form>
           </div>

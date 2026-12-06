@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import PasswordInput from '../PasswordInput';
 
 /* Formulaire d'inscription : proposé uniquement tant qu'aucun compte n'existe
    (le premier compte créé devient Admin). Ensuite, l'Admin crée les comptes. */
@@ -58,7 +59,7 @@ export default function Signup() {
           </label>
           <label>
             Mot de passe (10 caractères minimum)
-            <input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} autoComplete="new-password" required minLength={10} />
+            <PasswordInput value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} autoComplete="new-password" required minLength={10} />
           </label>
           {error && <p className="lp-error" role="alert">{error}</p>}
           <button className="lp-btn lp-btn-primary" type="submit" disabled={busy}>

@@ -96,3 +96,7 @@ html, body { margin: 0; padding: 0; background: #f5f7fb !important; }
 .lp-main { overflow-x: hidden; max-width: 100%; }
 .lp-kpis, .lp-grid-2, .lp-grid-3, .lp-desk, .lp-kanban { max-width: 100%; }
 .lp-table { min-width: 0; }
+
+.pw-wrap input { padding-right: 2.6rem; }
+.pw-eye { color: var(--lp-muted); }
+.pw-eye:hover { color: var(--lp-indigo); background: var(--lp-indigo-soft); }

@@ -306,3 +306,10 @@ box-shadow:0 40px 90px -40px #000,0 0 70px -25px #1d72b866,inset 0 1px 0 #ffffff
 }
 
 .acc-rename{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center}.acc-rename input{background:rgba(7,24,43,.65);border:1px solid #0d2a48;border-radius:8px;color:#fff;padding:.4rem .6rem;font:inherit}
+
+/* Champ mot de passe + œil afficher/masquer */
+.pw-wrap{position:relative;display:block}
+.pw-wrap input{width:100%;padding-left:.7rem;padding-right:2.6rem}
+.pw-eye{position:absolute;right:.45rem;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;justify-content:center;width:2rem;height:2rem;border:0;border-radius:8px;background:transparent;color:#9BBFD8;cursor:pointer}
+.pw-eye:hover{color:#fff;background:rgba(29,114,184,.25)}
+.pw-eye:focus-visible{outline:2px solid #1D72B8;outline-offset:1px}

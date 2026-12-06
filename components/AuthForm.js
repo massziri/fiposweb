@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import PasswordInput from './PasswordInput';
 import Link from 'next/link';
 
 export default function AuthForm({ mode, base = '/caisse', product = 'la caisse' }) {
@@ -58,14 +59,7 @@ export default function AuthForm({ mode, base = '/caisse', product = 'la caisse'
         </label>
         <label>
           Mot de passe
-          <input
-            type="password"
-            name="password"
-            required
-            minLength={8}
-            maxLength={128}
-            autoComplete={signup ? 'new-password' : 'current-password'}
-          />
+          <PasswordInput name="password" required minLength={8} maxLength={128} autoComplete={signup ? 'new-password' : 'current-password'} />
         </label>
         <button className="btn" type="submit" disabled={busy}>
           {busy ? 'Veuillez patienter…' : signup ? 'Créer mon compte' : 'Se connecter'}

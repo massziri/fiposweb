@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import PasswordInput from '../PasswordInput';
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -50,7 +51,7 @@ export default function Login() {
           </label>
           <label>
             Mot de passe
-            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
+            <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
           </label>
           {error && <p className="lp-error" role="alert">{error}</p>}
           <button className="lp-btn lp-btn-primary" type="submit" disabled={busy}>
@@ -58,6 +59,7 @@ export default function Login() {
           </button>
         </form>
         <p className="lp-help" style={{marginTop:'1rem'}}><a href="/leadpulse/signup">Créer mon espace — 30 jours d’essai</a></p>
+        <p className="lp-help" style={{marginTop:'.4rem'}}><a href="/leadpulse/mot-de-passe-oublie">Mot de passe oublié ?</a></p>
       </div>
       <div className="lp-auth-side">
         <h2>Des leads qualifiés, livrés propres à vos clients marocains.</h2>
