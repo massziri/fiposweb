@@ -2,7 +2,7 @@ import './globals.css';
 import CookieConsent from '../components/CookieConsent';
 
 export const metadata = {
-  verification: { google: 'bZRob7oC4HuDDX16T-2OyENtCfg1i08LfZqFKHl8d9o' },
+  verification: { google: 'Ph0Z3h58PyJX6TsSsX7ndYgSjTBALk7o57We4f84ghk' },
   title: 'FIPOSWEB — Sites web et logiciels de gestion',
   description:
     'FIPOSWEB conçoit des sites web et des solutions numériques pour la gestion, la comptabilité et le développement de votre entreprise.',
@@ -22,7 +22,6 @@ export default function RootLayout({ children }) {
   return (
     <html lang="fr">
       <head>
-        <meta name="google-site-verification" content="bZRob7oC4HuDDX16T-2OyENtCfg1i08LfZqFKHl8d9o" />
         <link rel="canonical" href="https://fiposweb.vercel.app" />
       </head>
       <body>
