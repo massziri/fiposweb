@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Component, useEffect, useState } from 'react';
 import Dashboard from './Dashboard';
 import Campaigns from './Campaigns';
 import Desk from './Desk';
@@ -8,6 +8,33 @@ import AiLab from './AiLab';
 import Portal from './Portal';
 import Accounts from './Accounts';
 import ScriptEditor from './ScriptEditor';
+
+/* Garde-fou : si un écran plante, on affiche un message au lieu d'une page blanche. */
+class ErrorBoundary extends Component {
+  constructor(props) { super(props); this.state = { error: null }; }
+  static getDerivedStateFromError(error) { return { error }; }
+  componentDidCatch(error, info) { console.error('LeadPulse: erreur d’affichage', error?.message); }
+  render() {
+    if (this.state.error) {
+      return (
+        <div style={{ maxWidth: 640, margin: '3rem auto', background: '#fff', border: '1px solid #e2e8f2', borderRadius: 16, padding: '1.6rem' }}>
+          <h2 style={{ fontSize: 18, marginBottom: '.5rem' }}>Un problème d’affichage est survenu.</h2>
+          <p style={{ fontSize: 13.5, color: '#42526b', marginBottom: '.9rem' }}>
+            L’écran n’a pas pu être rendu : {String(this.state.error?.message || this.state.error)}
+          </p>
+          <button
+            type="button"
+            className="lp-btn lp-btn-primary"
+            onClick={() => { this.setState({ error: null }); window.location.reload(); }}
+          >
+            Recharger l’application
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 const NAV = [
   ['dashboard', '◧', 'Tableau de bord'],
@@ -119,19 +146,19 @@ export default function App({ user }) {
 
         <main className="lp-main">
           <ErrorBoundary>
-          {error && <p className="lp-error" role="alert" style={{ marginBottom: '.8rem' }}>{error}</p>}
-          {loading && !data && <p className="lp-muted">Chargement des données de prospection…</p>}
-          {data && (
-            <>
-              {tab === 'dashboard' && <Dashboard data={data} />}
-              {tab === 'campaigns' && <Campaigns data={data} post={post} />}
-              {tab === 'desk' && <Desk data={data} post={post} user={user} />}
-              {tab === 'ai' && <AiLab data={data} post={post} />}
-              {tab === 'portal' && <Portal data={data} />}
-              {tab === 'script' && <ScriptEditor />}
-              {tab === 'accounts' && <Accounts me={user} />}
-            </>
-          )}
+            {error && <p className="lp-error" role="alert" style={{ marginBottom: '.8rem' }}>{error}</p>}
+            {loading && !data && <p className="lp-muted">Chargement des données de prospection…</p>}
+            {data && (
+              <>
+                {tab === 'dashboard' && <Dashboard data={data} />}
+                {tab === 'campaigns' && <Campaigns data={data} post={post} />}
+                {tab === 'desk' && <Desk data={data} post={post} user={user} />}
+                {tab === 'ai' && <AiLab data={data} post={post} />}
+                {tab === 'portal' && <Portal data={data} />}
+                {tab === 'script' && <ScriptEditor />}
+                {tab === 'accounts' && <Accounts me={user} />}
+              </>
+            )}
           </ErrorBoundary>
         </main>
       </div>
