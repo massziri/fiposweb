@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { currentUser, isManagerRole } from '../../../../lib/leadpulse/auth';
-import { createUser, deleteUser, getUserByEmail, getUserById, listUsers, patchUser, publicUser } from '../../../../lib/leadpulse/users';
+import { createUser, deleteUser, getUserByEmail, getUserById, listUsers, patchUser, publicUser, workspaceOf, isOwner, ownerId, lpUserId } from '../../../../lib/leadpulse/users';
 import { loadScript, saveScript, DEFAULT_SCRIPT } from '../../../../lib/leadpulse/store';
 
 export const runtime = 'nodejs';
@@ -17,7 +17,7 @@ export async function GET() {
   const me = await currentUser(store);
   if (!me) return bad('Connexion requise.', 401);
   if (!isManagerRole(me.role)) return bad('Action réservée aux gérants et admins.', 403);
-  const users = await listUsers();
+  const users = await listUsers(me.workspace);
   return NextResponse.json({ ok: true, users: users.map(publicUser), me: { id: me.id, role: me.role } });
 }
 
@@ -49,11 +49,11 @@ export async function POST(req) {
       const role = str(data?.role, 20);
       if (name.length < 2) return bad('Nom trop court.');
       if (!EMAIL_RE.test(email)) return bad('Adresse e-mail invalide.');
-      if (password.length < 10) return bad('Le mot de passe doit contenir au moins 10 caractères.');
+      if (password.length < 10 || Buffer.byteLength(password) > 72) return bad('Le mot de passe doit contenir au moins 10 caractères.');
       if (!ROLES.includes(role)) return bad('Rôle inconnu.');
-      if (await getUserByEmail(email)) return bad('Un compte existe déjà avec cet e-mail.');
+      if (lpUserId(email) === ownerId() || await getUserByEmail(email)) return bad('Un compte existe déjà avec cet e-mail.');
       const bcrypt = (await import('bcryptjs')).default;
-      const user = await createUser({ name, email, passwordHash: await bcrypt.hash(password, 10), role });
+      const user = await createUser({ name, email, passwordHash: await bcrypt.hash(password, 10), role, workspace:me.workspace, ownerId:me.ownerId });
       return NextResponse.json({ ok: true, user: { id: user.id, name: user.name, email: user.email, role: user.role } });
     }
 
@@ -62,8 +62,8 @@ export async function POST(req) {
       if (!id) return bad('Compte inconnu.', 404);
       if (isManagerRole(me.role)) {
         const target = await getUserById(id);
-        if (!target) return bad('Compte introuvable.', 404);
-        if (target.role === 'admin' && me.role !== 'admin') return bad('Seul un Admin peut modifier un Admin.', 403);
+        if (!target || target.deletedAt || workspaceOf(target) !== me.workspace || (isOwner(target) && target._id !== me.id)) return bad('Compte introuvable.', 404);
+        if ((data?.password || target.role !== 'agent') && me.role !== 'admin') return bad('Seul un Admin peut modifier un Admin.', 403);
       } else {
         return bad('Action réservée aux gérants et admins.', 403);
       }
@@ -82,7 +82,7 @@ export async function POST(req) {
         patch.role = data.role;
       }
       if (typeof data?.password === 'string' && data.password) {
-        if (data.password.length < 10) return bad('Le mot de passe doit contenir au moins 10 caractères.');
+        if (data.password.length < 10 || Buffer.byteLength(data.password) > 72) return bad('Le mot de passe doit contenir au moins 10 caractères.');
         const bcrypt = (await import('bcryptjs')).default;
         patch.passwordHash = await bcrypt.hash(data.password, 10);
       }
@@ -97,13 +97,15 @@ export async function POST(req) {
       const id = str(data?.userId, 80);
       if (!id) return bad('Compte inconnu.', 404);
       if (id === me.id) return bad('Impossible de supprimer votre propre compte.');
+      const target = await getUserById(id);
+      if (!target || target.deletedAt || isOwner(target) || workspaceOf(target) !== me.workspace) return bad("Compte introuvable.", 404);
       await deleteUser(id);
       return NextResponse.json({ ok: true });
     }
 
     if (action === 'script.save') {
       if (!isManagerRole(me.role)) return bad('Action réservée aux gérants et admins.', 403);
-      const script = await saveScript(data?.script || {});
+      const script = await saveScript(data?.script || {}, me.workspace);
       return NextResponse.json({ ok: true, script });
     }
 

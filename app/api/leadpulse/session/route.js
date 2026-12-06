@@ -1,9 +1,11 @@
 import { NextResponse } from 'next/server';
+import { randomUUID } from 'node:crypto';
+import { isIP } from 'node:net';
 import { cookies } from 'next/headers';
 import {
-  cookieName, cookieOptions, currentUser, issue,
+  cookieName, cookieOptions, currentUser, issue, hasAccess,
 } from '../../../../lib/leadpulse/auth';
-import { countUsers, createUser, getUserByEmail, patchUser } from '../../../../lib/leadpulse/users';
+import { createUser, getUserByEmail, patchUser, ownerId, lpUserId } from '../../../../lib/leadpulse/users';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -13,6 +15,11 @@ const bad = (error, status = 400) => NextResponse.json({ ok: false, error }, { s
 const str = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const EMAIL_RE = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
 
+function requestIp(req) {
+  if (process.env.VERCEL !== '1') return null;
+  const ip = req.headers.get('x-vercel-forwarded-for')?.split(',')[0].trim();
+  return ip && isIP(ip) ? ip : null;
+}
 export async function POST(req) {
   if (req.headers.get('origin') !== req.nextUrl.origin || !req.headers.get('content-type')?.startsWith('application/json')) {
     return bad('Origine ou format non autorisé.', 403);
@@ -25,6 +32,7 @@ export async function POST(req) {
   } catch {
     return bad('Format invalide.');
   }
+  if (!process.env.FIPOSWEB_SESSION_SECRET) return bad('Service indisponible.', 503);
   const action = str(data?.action, 30);
 
   if (action === 'login') {
@@ -39,28 +47,31 @@ export async function POST(req) {
     if (!okHash || !(await bcrypt.compare(password, user.passwordHash))) {
       return bad('E-mail ou mot de passe incorrect.', 401);
     }
+    if (!process.env.FIPOSWEB_SESSION_SECRET) return bad('Service indisponible.', 503);
+    if (!(await hasAccess(user))) return bad('Compte suspendu ou licence expirée. Contactez FIPOSWEB.', 403);
+    const ip = requestIp(req);
+    try { await patchUser(user._id, {lastLoginAt:new Date().toISOString(), ...(ip ? {lastIp:ip} : {})}); } catch {}
     const res = NextResponse.json({ ok: true, next: '/leadpulse', user: { name: user.name, email: user.email, role: user.role } });
     res.cookies.set(cookieName, issue({ id: user._id || user.id }), cookieOptions);
     return res;
   }
 
   if (action === 'signup') {
-    let total = -1;
-    try { total = await countUsers(); } catch { return bad('Service indisponible.', 503); }
-    if (total === -1) return bad('Service indisponible.', 503);
-    if (total > 0) return bad('L’inscription libre est fermée : demandez à votre Admin de créer votre compte depuis l’onglet « Comptes ».', 403);
     const name = str(data?.name, 120);
     const email = str(data?.email, 200).toLowerCase();
     const password = typeof data?.password === 'string' ? data.password : '';
     if (name.length < 2) return bad('Indiquez votre nom.');
     if (!EMAIL_RE.test(email)) return bad('Adresse e-mail invalide.');
-    if (password.length < 10) return bad('Le mot de passe doit contenir au moins 10 caractères.');
+    if (password.length < 10 || Buffer.byteLength(password) > 72) return bad('Le mot de passe doit contenir au moins 10 caractères.');
     let existing = null;
     try { existing = await getUserByEmail(email); } catch { return bad('Service indisponible.', 503); }
     if (existing) return bad('Un compte existe déjà avec cet e-mail.');
     const bcrypt = (await import('bcryptjs')).default;
     const passwordHash = await bcrypt.hash(password, 10);
-    const user = await createUser({ name, email, passwordHash, role: 'admin' });
+    if (ownerId() === lpUserId(email)) return bad('Cette adresse est réservée.', 409);
+    let user;
+    try { user = await createUser({name,email,passwordHash,role:'admin',workspace:randomUUID(),lastIp:requestIp(req)}); }
+    catch (e) { return bad(e.status === 409 ? 'Ce compte existe déjà.' : 'Inscription momentanément indisponible.', e.status === 409 ? 409 : 503); }
     const res = NextResponse.json({ ok: true, next: '/leadpulse', user: { name: user.name, email: user.email, role: 'admin' } });
     res.cookies.set(cookieName, issue({ id: user.id }), cookieOptions);
     return res;
@@ -71,7 +82,7 @@ export async function POST(req) {
     const me = await currentUser(store);
     if (!me) return bad('Connexion requise.', 401);
     const password = typeof data?.password === 'string' ? data.password : '';
-    if (password.length < 10) return bad('Le mot de passe doit contenir au moins 10 caractères.');
+    if (password.length < 10 || Buffer.byteLength(password) > 72) return bad('Le mot de passe doit contenir au moins 10 caractères.');
     const bcrypt = (await import('bcryptjs')).default;
     await patchUser(me.id, { passwordHash: await bcrypt.hash(password, 10) });
     return NextResponse.json({ ok: true });
@@ -89,10 +100,9 @@ export async function DELETE() {
 export async function GET() {
   const store = await cookies();
   const user = await currentUser(store);
-  const total = await countUsers().catch(() => -1);
   return NextResponse.json({
     ok: true,
     user: user ? { name: user.name, email: user.email, role: user.role } : null,
-    canSignup: total === 0,
+    canSignup: true,
   });
 }

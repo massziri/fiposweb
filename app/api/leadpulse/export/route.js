@@ -14,7 +14,7 @@ export async function GET(req) {
   if (!user) return new NextResponse('Connexion requise.', { status: 401 });
   let state;
   try {
-    state = await loadState();
+    state = await loadState(user.workspace);
   } catch {
     return new NextResponse('Service indisponible.', { status: 503 });
   }
@@ -23,11 +23,11 @@ export async function GET(req) {
   const scope = url.searchParams.get('scope') || 'qualifie';
   const campaign = state.campaigns.find((c) => c.id === campaignId);
   if (campaignId && !campaign) return new NextResponse('Campagne introuvable.', { status: 404 });
-  if (!campaign && user.role !== 'manager') return new NextResponse('Campagne requise.', { status: 400 });
+  if (!campaign && !['admin','gerant'].includes(user.role)) return new NextResponse('Campagne requise.', { status: 400 });
 
   let rows = state.prospects.filter((p) => (campaign ? p.campaignId === campaign.id : true));
   if (scope === 'qualifie') rows = rows.filter((p) => p.stage === 'qualifie');
-  if (user.role !== 'manager') rows = rows.filter((p) => p.agentId === user.id);
+  if (!['admin','gerant'].includes(user.role)) rows = rows.filter((p) => p.agentId === user.id);
 
   const headers = ['Entreprise', 'SIRET', 'Contact', 'Poste', 'Téléphone', 'E-mail', 'Ville', 'Secteur', 'Statut', 'Score', 'Agent', 'Dernier appel', 'Rappel prévu', 'Résumé IA'];
   const agentName = (id) => ({ 'lp-u-1': 'Karim El Amrani', 'lp-u-2': 'Salma Benali', 'lp-u-3': 'Youssef Chraibi', 'lp-u-4': 'Imane Tazi' }[id] || '—');

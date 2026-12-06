@@ -44,9 +44,9 @@ export default function Signup() {
         </div>
         <h1>Créer le compte administrateur</h1>
         <p className="lp-muted">
-          C’est le premier compte de votre espace : il devient Admin et pourra créer ensuite
-          les comptes gérants et téléprospecteurs.
+          Créez votre espace privé en tant qu’administrateur. Votre essai dure 30 jours.
         </p>
+        <p className="lp-help">L’adresse IP de connexion peut être conservée à des fins de sécurité. <a href="/leadpulse/login">Déjà inscrit</a></p>
         <form onSubmit={submit} className="lp-form">
           <label>
             Nom complet

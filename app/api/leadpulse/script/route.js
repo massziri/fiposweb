@@ -10,6 +10,6 @@ export async function GET() {
   const store = await cookies();
   const user = await currentUser(store);
   if (!user) return NextResponse.json({ ok: false, error: 'Connexion requise.' }, { status: 401 });
-  const script = await loadScript();
+  const script = await loadScript(user.workspace);
   return NextResponse.json({ ok: true, script });
 }

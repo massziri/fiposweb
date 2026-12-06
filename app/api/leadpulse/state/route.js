@@ -23,8 +23,8 @@ export async function GET() {
   if (!user) return bad('Connexion requise.', 401);
   let state, users;
   try {
-    state = await loadState();
-    users = await listUsers();
+    state = await loadState(user.workspace);
+    users = await listUsers(user.workspace);
   } catch {
     return bad('Le service est momentanément indisponible.', 503);
   }
@@ -51,7 +51,7 @@ export async function POST(req) {
 
   let state;
   try {
-    state = await loadState();
+    state = await loadState(user.workspace);
   } catch {
     return bad('Le service est momentanément indisponible.', 503);
   }
@@ -59,7 +59,7 @@ export async function POST(req) {
   const now = new Date().toISOString();
   const own = (p) => p && (manager || p.agentId === user.id);
   let users = [];
-  try { users = await listUsers(); } catch {}
+  try { users = await listUsers(user.workspace); } catch {}
 
   try {
     if (action === 'campaign.create') {
@@ -133,7 +133,7 @@ export async function POST(req) {
         added += 1;
       });
       const saved = state;
-      await saveState(saved);
+      await saveState(saved, user.workspace);
       return NextResponse.json({ ok: true, added, skipped, ...viewFor(saved, user, users) });
     } else if (action === 'prospect.assign') {
       if (!manager) return bad('Action réservée aux gérants et admins.', 403);
@@ -208,13 +208,13 @@ export async function POST(req) {
         id: nextId('lp-ai'), prospectId: p.id, agentId: user.id, at: now, score: analysis.score, summary: analysis.summary,
       }].slice(-40);
       const saved = state;
-      await saveState(saved);
+      await saveState(saved, user.workspace);
       return NextResponse.json({ ok: true, analysis, ...viewFor(saved, user, users) });
     } else {
       return bad('Action inconnue.');
     }
     const saved = state;
-    await saveState(saved);
+    await saveState(saved, user.workspace);
     return NextResponse.json({ ok: true, ...viewFor(saved, user, users) });
   } catch (e) {
     console.error('LeadPulse: action refusée', e?.message);

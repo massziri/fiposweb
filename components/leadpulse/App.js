@@ -134,6 +134,7 @@ export default function App({ user }) {
             )}
           </nav>
           <div className="lp-side-foot">
+            {user.superAdmin && <a className="lp-btn lp-btn-sm" href="/leadpulse/superadmin">Super-admin · Licences</a>}
             <a className="lp-btn lp-btn-sm" href="/" style={{ display: 'block', textAlign: 'center', textDecoration: 'none' }}>← Site FIPOSWEB</a>
             <div className="who">
               <b>{user.name}</b>

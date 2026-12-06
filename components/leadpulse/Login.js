@@ -57,10 +57,7 @@ export default function Login() {
             {busy ? 'Connexion…' : 'Se connecter'}
           </button>
         </form>
-        <p className="lp-help" style={{ marginTop: '1.1rem' }}>
-          Aucun compte n’est créé par défaut. La première inscription devient Admin, puis c’est lui qui crée les comptes
-          gérants et agents depuis l’onglet « Comptes ».
-        </p>
+        <p className="lp-help" style={{marginTop:'1rem'}}><a href="/leadpulse/signup">Créer mon espace — 30 jours d’essai</a></p>
       </div>
       <div className="lp-auth-side">
         <h2>Des leads qualifiés, livrés propres à vos clients marocains.</h2>
