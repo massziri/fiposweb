@@ -1,6 +1,7 @@
 import LegalPage from '../../components/LegalPage';
 
 export const metadata = {
+  alternates: { canonical: 'https://fiposweb.vercel.app/mentions-legales' },
   title: 'Mentions légales — FIPOSWEB',
   description: 'Éditeur, hébergeur et informations légales du site fiposweb.vercel.app.',
 };

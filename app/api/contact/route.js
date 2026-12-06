@@ -57,27 +57,29 @@ export async function POST(req) {
   const recipients = [CONTACT_EMAIL, CONTACT_EMAIL_2].filter(Boolean);
   const body = `Nom : ${name}\nE-mail : ${email}\n\n${message}`;
   const siteUrl = 'https://fiposweb.vercel.app';
-  const esc = (v) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const esc = (v) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const mailto = `mailto:${encodeURIComponent(email).replace(/%40/g, '@')}`;
+  const brand = 'FIPOSWEB · Technology · Business · Finance';
   const received = new Date().toLocaleString('fr-FR', { timeZone: 'Africa/Casablanca' });
   const html = `<!doctype html><html lang="fr"><body style="margin:0;padding:0;background:#eef4f9;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef4f9;padding:24px 12px;font-family:Arial,Helvetica,sans-serif;"><tr><td align="center">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #d7e4f0;">
 <tr><td style="background:#051322;padding:20px 28px;"><table role="presentation" width="100%"><tr>
-<td style="width:52px;vertical-align:middle;"><img src="${siteUrl}/images/logo.png" width="40" height="40" alt="FIPOSWEB" style="display:block;border:0;"/></td>
-<td style="vertical-align:middle;"><span style="color:#ffffff;font-size:18px;font-weight:bold;letter-spacing:1px;">FIPOSWEB</span><br/><span style="color:#9bbfd8;font-size:11px;letter-spacing:3px;">CAISSE &amp; COMPTABILIT&Eacute;</span></td>
+<td style="width:52px;vertical-align:middle;"><img src="${siteUrl}/images/euro-dore.jpg" width="40" height="40" alt="FIPOSWEB" style="display:block;border:0;border-radius:50%;"/></td>
+<td style="vertical-align:middle;"><span style="color:#ffffff;font-size:15px;font-weight:bold;">${brand}</span></td>
 </tr></table></td></tr>
 <tr><td style="padding:28px;">
 <h1 style="margin:0 0 6px;color:#0b2540;font-size:20px;">Nouvelle demande de devis</h1>
 <p style="margin:0 0 18px;color:#5b7a96;font-size:14px;">Re&ccedil;ue le ${received} (heure du Maroc)</p>
 <table role="presentation" width="100%" style="border-collapse:collapse;margin-bottom:18px;">
 <tr><td style="padding:8px 0;color:#5b7a96;font-size:13px;width:110px;vertical-align:top;">Nom</td><td style="padding:8px 0;color:#0b2540;font-size:14px;font-weight:bold;">${esc(name)}</td></tr>
-<tr><td style="padding:8px 0;color:#5b7a96;font-size:13px;vertical-align:top;">E-mail</td><td style="padding:8px 0;"><a href="mailto:${esc(email)}" style="color:#1170d8;font-size:14px;">${esc(email)}</a></td></tr>
+<tr><td style="padding:8px 0;color:#5b7a96;font-size:13px;vertical-align:top;">E-mail</td><td style="padding:8px 0;"><a href="${mailto}" style="color:#1170d8;font-size:14px;">${esc(email)}</a></td></tr>
 </table>
 <div style="border-left:3px solid #1170d8;background:#f4f9fe;padding:14px 16px;border-radius:0 10px 10px 0;color:#243b53;font-size:14px;line-height:1.6;white-space:pre-wrap;">${esc(message)}</div>
-<p style="margin:22px 0 0;"><a href="mailto:${esc(email)}" style="display:inline-block;background:#1170d8;color:#ffffff;text-decoration:none;font-size:14px;font-weight:bold;padding:11px 22px;border-radius:8px;">R&eacute;pondre au client</a></p>
+<p style="margin:22px 0 0;"><a href="${mailto}" style="display:inline-block;background:#1170d8;color:#ffffff;text-decoration:none;font-size:14px;font-weight:bold;padding:11px 22px;border-radius:8px;">R&eacute;pondre au client</a></p>
 </td></tr>
 <tr><td style="background:#f4f9fe;padding:18px 28px;border-top:1px solid #d7e4f0;">
-<p style="margin:0;color:#5b7a96;font-size:12px;line-height:1.7;">FIPOSWEB &middot; Logiciels de caisse et de comptabilit&eacute;<br/>Pour r&eacute;pondre au client, r&eacute;pondez directement &agrave; cet e-mail : votre r&eacute;ponse lui parviendra (${esc(email)}).<br/>&copy; ${new Date().getFullYear()} FIPOSWEB &mdash; <a href="${siteUrl}" style="color:#1170d8;">fiposweb.vercel.app</a></p>
+<p style="margin:0;color:#5b7a96;font-size:12px;line-height:1.7;">${brand}</p>
 </td></tr>
 </table></td></tr></table></body></html>`;
   const subject = `Demande de devis FIPOSWEB — ${name}`;

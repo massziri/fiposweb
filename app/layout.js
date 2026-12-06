@@ -21,9 +21,6 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="fr">
-      <head>
-        <link rel="canonical" href="https://fiposweb.vercel.app" />
-      </head>
       <body>
         {children}
         <CookieConsent />

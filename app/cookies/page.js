@@ -2,6 +2,7 @@ import LegalPage from '../../components/LegalPage';
 import CookieSettings from '../../components/CookieSettings';
 
 export const metadata = {
+  alternates: { canonical: 'https://fiposweb.vercel.app/cookies' },
   title: 'Cookies et consentement — FIPOSWEB',
   description: 'Cookies utilisés par FIPOSWEB, leur durée et la façon de modifier votre consentement.',
 };

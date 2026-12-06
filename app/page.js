@@ -8,6 +8,8 @@ import About from '../components/About';
 import Contact from '../components/Contact';
 import Footer from '../components/Footer';
 
+export const metadata = { alternates: { canonical: "https://fiposweb.vercel.app/" } };
+
 export default function Page() {
   return (
     <>

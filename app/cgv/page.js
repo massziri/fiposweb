@@ -1,6 +1,7 @@
 import LegalPage from '../../components/LegalPage';
 
 export const metadata = {
+  alternates: { canonical: 'https://fiposweb.vercel.app/cgv' },
   title: 'Conditions générales de vente — FIPOSWEB',
   description: 'Licences, essai de 30 jours, tarifs, résiliation et garanties des logiciels FIPOSWEB.',
 };

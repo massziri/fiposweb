@@ -1,6 +1,7 @@
 import LegalPage from '../../components/LegalPage';
 
 export const metadata = {
+  alternates: { canonical: 'https://fiposweb.vercel.app/confidentialite' },
   title: 'Politique de confidentialité — FIPOSWEB',
   description: 'Quelles données FIPOSWEB traite, pourquoi, combien de temps, et comment exercer vos droits.',
 };
