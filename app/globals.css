@@ -313,3 +313,61 @@ box-shadow:0 40px 90px -40px #000,0 0 70px -25px #1d72b866,inset 0 1px 0 #ffffff
 .pw-eye{position:absolute;right:.45rem;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;justify-content:center;width:2rem;height:2rem;border:0;border-radius:8px;background:transparent;color:#9BBFD8;cursor:pointer}
 .pw-eye:hover{color:#fff;background:rgba(29,114,184,.25)}
 .pw-eye:focus-visible{outline:2px solid #1D72B8;outline-offset:1px}
+
+/* ---------- Pages légales ---------- */
+.legal { max-width: 860px; }
+.legal h1 { font-size: clamp(2rem, 4vw, 2.8rem); margin: 0.4rem 0 0.8rem; }
+.legal h2 {
+  font-size: 1.05rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin: 2.1rem 0 0.7rem;
+  color: var(--fg, #eaf2fb);
+}
+.legal p, .legal li { color: var(--muted, #9bbfd8); line-height: 1.7; font-size: 0.95rem; }
+.legal ul { margin: 0 0 1rem 1.1rem; padding: 0; }
+.legal li { margin-bottom: 0.45rem; }
+.legal a { color: var(--blue, #4dbbff); text-decoration: none; }
+.legal a:hover { text-decoration: underline; }
+.legal-intro { font-size: 1rem; color: var(--fg, #eaf2fb) !important; }
+.legal-meta { font-size: 0.8rem; color: #6f8ba6 !important; margin: 0.2rem 0 1.4rem; }
+.legal-todo {
+  border-bottom: 1px dashed #d9a63c;
+  color: #e5c07b;
+  font-style: italic;
+}
+.legal-body { border-top: 1px solid rgba(29, 114, 184, 0.25); padding-top: 0.6rem; }
+
+/* ---------- Bandeau cookies ---------- */
+.cookie-banner {
+  position: fixed;
+  z-index: 90;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  width: min(940px, calc(100% - 24px));
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: linear-gradient(160deg, #0b2543 0%, #061729 100%);
+  border: 1px solid #235687;
+  box-shadow: 0 18px 40px rgba(2, 9, 18, 0.55);
+}
+.cookie-banner p { margin: 0; font-size: 0.86rem; line-height: 1.6; color: #b9d4e8; flex: 1 1 380px; }
+.cookie-banner a { color: var(--blue, #4dbbff); }
+.cookie-actions { display: flex; gap: 10px; }
+.cookie-actions .btn { padding: 9px 18px; font-size: 0.84rem; }
+.btn.ghost {
+  background: transparent;
+  border: 1px solid #2c6699;
+  color: #cfe6f8;
+}
+
+/* ---------- Footer légal ---------- */
+.footer-legal { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.82rem; }
+.footer-legal a { color: #9bbfd8; text-decoration: none; }
+.footer-legal a:hover { color: #fff; }

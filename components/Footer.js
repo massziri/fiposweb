@@ -12,6 +12,12 @@ export default function Footer() {
             <small>TECHNOLOGY. BUSINESS. FINANCE.</small>
           </span>
         </a>
+        <nav className="footer-legal" aria-label="Informations légales">
+          <a href="/mentions-legales">Mentions légales</a>
+          <a href="/confidentialite">Confidentialité</a>
+          <a href="/cgv">Conditions de vente</a>
+          <a href="/cookies">Cookies</a>
+        </nav>
         <span>© {new Date().getFullYear()} FIPOSWEB.</span>
         <a href="/#accueil">Retour en haut ↑</a>
       </div>
