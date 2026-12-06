@@ -1,4 +1,4 @@
-import { contactHtml, contactLogo, logoCid } from "../../../lib/contactMail.js";
+import { contactHtml, contactText } from "../../../lib/contactMail.js";
 
 export const runtime = 'nodejs';
 
@@ -60,6 +60,7 @@ export async function POST(req) {
   const body = `Nom : ${name}\nE-mail : ${email}\n\n${message}`;
   const received = new Date().toLocaleString("fr-FR", { timeZone: "Africa/Casablanca" });
   const html = contactHtml({ name, email, message, received });
+  const text = contactText({ name, email, message, received });
   const subject = `Demande de devis FIPOSWEB — ${name}`;
 
   if (SMTP_HOST && SMTP_USER && SMTP_PASS && CONTACT_EMAIL) {
@@ -73,8 +74,8 @@ export async function POST(req) {
         connectionTimeout: 9000, greetingTimeout: 9000, socketTimeout: 12000,
       });
       const info = await transporter.sendMail({
-        from: SMTP_FROM || SMTP_USER, to: recipients, replyTo: email, subject, text: body, html,
-        attachments: [{ filename: "euro-dore.jpg", content: Buffer.from(contactLogo, "base64"), contentType: "image/jpeg", cid: logoCid }],
+        from: SMTP_FROM || SMTP_USER, to: recipients, replyTo: email, subject, text, html,
+        headers: { 'X-Entity-Ref-ID': id },
       });
       if (info?.accepted?.length) {
         if (token && stored) await markSent(id, String(info.messageId || 'smtp'));
@@ -94,7 +95,7 @@ export async function POST(req) {
           const res = await fetch('https://api.resend.com/emails', {
             method: 'POST', signal: AbortSignal.timeout(10000),
             headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ from: CONTACT_FROM, to: [to], reply_to: email, subject, text: body, html, attachments: [{ filename: "euro-dore.jpg", content: contactLogo, content_type: "image/jpeg", content_id: logoCid }] }),
+            body: JSON.stringify({ from: CONTACT_FROM, to: [to], reply_to: email, subject, text, html, headers: { 'X-Entity-Ref-ID': id } }),
           });
           const result = await res.json().catch(() => null);
           if (res.ok && typeof result?.id === 'string' && result.id.length) sentId = result.id;
