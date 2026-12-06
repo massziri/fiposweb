@@ -100,7 +100,7 @@ export async function POST(req) {
       const rows = Array.isArray(data.rows) ? data.rows.slice(0, 2000) : [];
       if (!rows.length) return bad('Aucune ligne à importer.');
       const known = new Set(users.map((u) => u._id));
-      const fallback = campaign.agents?.find((a) => known.has(a)) || null;
+      const fallback = campaign.agents?.find((a) => known.has(a)) || users.find((u) => u.role === 'agent')?._id || users.find((u) => u._id !== user.id)?._id || user.id;
       let added = 0;
       let skipped = 0;
       rows.forEach((r, i) => {
