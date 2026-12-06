@@ -88,9 +88,8 @@ export default function Page() {
 
       <h2>Article 11 — Droit applicable et litiges</h2>
       <p>
-        Les présentes conditions sont soumises au <span className="legal-todo">droit marocain (à confirmer selon la juridiction de l’éditeur)</span>.
-        En cas de litige, une solution amiable sera recherchée avant toute action ; à défaut, les tribunaux
-        compétents du siège de FIPOSWEB seront saisis.
+        En cas de litige, une solution amiable sera recherchée. À défaut d’accord, les juridictions
+        compétentes sont déterminées selon les règles applicables.
       </p>
 
       <h2>Documents associés</h2>

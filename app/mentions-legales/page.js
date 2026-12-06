@@ -16,17 +16,12 @@ export default function Page() {
     >
       <h2>Éditeur du site</h2>
       <ul>
-        <li><strong>Dénomination</strong> : FIPOSWEB</li>
-        <li><strong>Forme juridique</strong> : <span className="legal-todo">à compléter (SARL, SARL AU, auto-entrepreneur…)</span></li>
-        <li><strong>Capital social</strong> : <span className="legal-todo">à compléter</span></li>
-        <li><strong>Siège social</strong> : <span className="legal-todo">adresse à compléter</span></li>
-        <li><strong>Identifiant légal (ICE / SIREN)</strong> : <span className="legal-todo">numéro à compléter</span></li>
-        <li><strong>Registre du commerce</strong> : <span className="legal-todo">numéro RC à compléter</span></li>
-        <li><strong>Contact</strong> : formulaire de contact du site (aucune adresse e-mail n’est publiée en clair)</li>
+        <li>FIPOSWEB est un site édité par un freelance.</li>
+        <li><strong>Contact</strong> : <a href="/#contact">formulaire de contact</a>.</li>
       </ul>
 
       <h2>Directeur de la publication</h2>
-      <p>Le représentant légal de FIPOSWEB, joignable via le formulaire de contact du site.</p>
+      <p>La publication est assurée par l’éditeur du site.</p>
 
       <h2>Hébergement</h2>
       <ul>

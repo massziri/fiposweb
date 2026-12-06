@@ -16,8 +16,8 @@ export default function Page() {
     >
       <h2>1. Responsable du traitement</h2>
       <p>
-        FIPOSWEB, éditeur du site fiposweb.vercel.app, est responsable des traitements décrits ci-dessous.
-        Contact : formulaire de contact du site. <span className="legal-todo">Identité juridique complète à compléter (voir mentions légales).</span>
+        L’éditeur indépendant du site FIPOSWEB est responsable des traitements décrits ci-dessous.
+        Contact : formulaire de contact du site.
       </p>
 
       <h2>2. Données traitées</h2>
@@ -62,7 +62,7 @@ export default function Page() {
         Vous disposez d’un droit d’accès, de rectification, d’effacement, de limitation, d’opposition et de
         portabilité, ainsi que du droit de retirer votre consentement. Ces droits s’exercent via le
         formulaire de contact ; une réponse est apportée sous 30 jours. Vous pouvez également saisir
-        l’autorité de contrôle compétente (au Maroc la CNDP — loi 09-08 ; dans l’Union européenne la CNIL).
+        l’autorité de contrôle compétente, selon la réglementation applicable.
       </p>
 
       <h2>7. Sécurité</h2>

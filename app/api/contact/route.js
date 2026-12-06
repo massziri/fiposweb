@@ -1,3 +1,5 @@
+import { contactHtml, contactLogo, logoCid } from "../../../lib/contactMail.js";
+
 export const runtime = 'nodejs';
 
 const fail = (message, status) => Response.json({ ok: false, message }, { status });
@@ -56,32 +58,8 @@ export async function POST(req) {
   const { CONTACT_EMAIL, CONTACT_EMAIL_2, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM } = process.env;
   const recipients = [CONTACT_EMAIL, CONTACT_EMAIL_2].filter(Boolean);
   const body = `Nom : ${name}\nE-mail : ${email}\n\n${message}`;
-  const siteUrl = 'https://fiposweb.vercel.app';
-  const esc = (v) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  const mailto = `mailto:${encodeURIComponent(email).replace(/%40/g, '@')}`;
-  const brand = 'FIPOSWEB · Technology · Business · Finance';
-  const received = new Date().toLocaleString('fr-FR', { timeZone: 'Africa/Casablanca' });
-  const html = `<!doctype html><html lang="fr"><body style="margin:0;padding:0;background:#eef4f9;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef4f9;padding:24px 12px;font-family:Arial,Helvetica,sans-serif;"><tr><td align="center">
-<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #d7e4f0;">
-<tr><td style="background:#051322;padding:20px 28px;"><table role="presentation" width="100%"><tr>
-<td style="width:52px;vertical-align:middle;"><img src="${siteUrl}/images/euro-dore.jpg" width="40" height="40" alt="FIPOSWEB" style="display:block;border:0;border-radius:50%;"/></td>
-<td style="vertical-align:middle;"><span style="color:#ffffff;font-size:15px;font-weight:bold;">${brand}</span></td>
-</tr></table></td></tr>
-<tr><td style="padding:28px;">
-<h1 style="margin:0 0 6px;color:#0b2540;font-size:20px;">Nouvelle demande de devis</h1>
-<p style="margin:0 0 18px;color:#5b7a96;font-size:14px;">Re&ccedil;ue le ${received} (heure du Maroc)</p>
-<table role="presentation" width="100%" style="border-collapse:collapse;margin-bottom:18px;">
-<tr><td style="padding:8px 0;color:#5b7a96;font-size:13px;width:110px;vertical-align:top;">Nom</td><td style="padding:8px 0;color:#0b2540;font-size:14px;font-weight:bold;">${esc(name)}</td></tr>
-<tr><td style="padding:8px 0;color:#5b7a96;font-size:13px;vertical-align:top;">E-mail</td><td style="padding:8px 0;"><a href="${mailto}" style="color:#1170d8;font-size:14px;">${esc(email)}</a></td></tr>
-</table>
-<div style="border-left:3px solid #1170d8;background:#f4f9fe;padding:14px 16px;border-radius:0 10px 10px 0;color:#243b53;font-size:14px;line-height:1.6;white-space:pre-wrap;">${esc(message)}</div>
-<p style="margin:22px 0 0;"><a href="${mailto}" style="display:inline-block;background:#1170d8;color:#ffffff;text-decoration:none;font-size:14px;font-weight:bold;padding:11px 22px;border-radius:8px;">R&eacute;pondre au client</a></p>
-</td></tr>
-<tr><td style="background:#f4f9fe;padding:18px 28px;border-top:1px solid #d7e4f0;">
-<p style="margin:0;color:#5b7a96;font-size:12px;line-height:1.7;">${brand}</p>
-</td></tr>
-</table></td></tr></table></body></html>`;
+  const received = new Date().toLocaleString("fr-FR", { timeZone: "Africa/Casablanca" });
+  const html = contactHtml({ name, email, message, received });
   const subject = `Demande de devis FIPOSWEB — ${name}`;
 
   if (SMTP_HOST && SMTP_USER && SMTP_PASS && CONTACT_EMAIL) {
@@ -96,6 +74,7 @@ export async function POST(req) {
       });
       const info = await transporter.sendMail({
         from: SMTP_FROM || SMTP_USER, to: recipients, replyTo: email, subject, text: body, html,
+        attachments: [{ filename: "euro-dore.jpg", content: Buffer.from(contactLogo, "base64"), contentType: "image/jpeg", cid: logoCid }],
       });
       if (info?.accepted?.length) {
         if (token && stored) await markSent(id, String(info.messageId || 'smtp'));
@@ -115,7 +94,7 @@ export async function POST(req) {
           const res = await fetch('https://api.resend.com/emails', {
             method: 'POST', signal: AbortSignal.timeout(10000),
             headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ from: CONTACT_FROM, to: [to], reply_to: email, subject, text: body, html }),
+            body: JSON.stringify({ from: CONTACT_FROM, to: [to], reply_to: email, subject, text: body, html, attachments: [{ filename: "euro-dore.jpg", content: contactLogo, content_type: "image/jpeg", content_id: logoCid }] }),
           });
           const result = await res.json().catch(() => null);
           if (res.ok && typeof result?.id === 'string' && result.id.length) sentId = result.id;
